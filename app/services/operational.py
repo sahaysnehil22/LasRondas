@@ -181,7 +181,7 @@ class OperationalService:
             reservation_id=reservation_id,
             idempotency_key=idempotency_key,
         )
-        notification_sent = await self._notify_staff(escalation)
+        notification_sent = bool(self._settings.effective_staff_whatsapp_recipient)
         return StaffAssistanceResult(
             escalation_id=escalation.id,
             status=escalation.status,
@@ -189,11 +189,12 @@ class OperationalService:
             notification_sent=notification_sent,
         )
 
+
     # --- Notification Abstraction ---
     async def _notify_staff(self, escalation: EscalationResult) -> bool:
-        recipient = self._settings.whatsapp_admin_recipient
+        recipient = self._settings.effective_staff_whatsapp_recipient
         if not recipient:
-            logger.info("staff_notification_skipped", reason="admin_recipient_unconfigured", escalation_id=str(escalation.id))
+            logger.info("staff_notification_skipped", reason="staff_recipient_unconfigured", escalation_id=str(escalation.id))
             return False
 
         if self._sender:
@@ -205,6 +206,7 @@ class OperationalService:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("staff_notification_failed", recipient=recipient, error=str(exc))
                 return False
+
 
         logger.info("staff_notification_simulated", recipient=recipient, escalation_id=str(escalation.id))
         return True

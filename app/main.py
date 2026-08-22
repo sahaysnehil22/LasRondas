@@ -13,6 +13,10 @@ from app.api.webhooks import router as webhooks_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.repositories.cart import InMemoryCartRepository, SupabaseCartRepository
+from app.repositories.delivery_zone import (
+    InMemoryDeliveryZoneRepository,
+    SupabaseDeliveryZoneRepository,
+)
 from app.repositories.feedback import (
     InMemoryFeedbackRepository,
     SupabaseFeedbackRepository,
@@ -38,6 +42,7 @@ from app.repositories.whatsapp import InMemoryWhatsAppRepository, SupabaseWhatsA
 from app.services.business_hours import BusinessHoursService
 from app.services.cart import CartService
 from app.services.conversation import ConversationOrchestrator
+from app.services.delivery_zone import DeliveryZoneService
 from app.services.feedback import FeedbackService
 from app.services.groq import GroqHttpClient
 from app.services.jobs import InMemoryBackgroundJobQueue
@@ -52,6 +57,7 @@ from app.services.reservations import ReservationService
 from app.services.rubro_resolution import RubroResolver
 from app.services.webhook_processor import WebhookProcessor
 from app.services.whatsapp import MetaWhatsAppClient
+from app.tools.delivery import DeliveryToolOperations
 from app.tools.menu import MenuToolOperations
 from app.tools.registry import create_phase4_tool_registry
 
@@ -77,6 +83,7 @@ async def lifespan(app: FastAPI):
         reporting_repository = SupabaseReportingRepository(supabase_client)
         feedback_repository = SupabaseFeedbackRepository(supabase_client)
         order_repository = SupabaseOrderRepository(supabase_client)
+        delivery_zone_repository = SupabaseDeliveryZoneRepository(supabase_client)
     else:
         # Local-only fallback keeps the API runnable; production requires Supabase credentials.
         repository = InMemoryWhatsAppRepository()
@@ -89,7 +96,10 @@ async def lifespan(app: FastAPI):
         reporting_repository = InMemoryReportingRepository()
         feedback_repository = InMemoryFeedbackRepository()
         order_repository = InMemoryOrderRepository()
+        delivery_zone_repository = InMemoryDeliveryZoneRepository()
 
+    delivery_zone_service = DeliveryZoneService(delivery_zone_repository)
+    delivery_operations = DeliveryToolOperations(delivery_zone_service)
     menu_service = MenuService(menu_repository)
     menu_operations = MenuToolOperations(menu_service, BusinessHoursService(), RubroResolver())
     cart_service = CartService(carts=cart_repository, menu=menu_service, sessions=repository,
@@ -137,21 +147,26 @@ async def lifespan(app: FastAPI):
         orders=order_repository,
         change_window_minutes=settings.order_change_window_minutes,
         delivery_fee=settings.delivery_fee,
+        delivery_zone_service=delivery_zone_service,
         reporting_service=reporting_service,
         feedback_service=feedback_service,
     )
+
     payment_service = PaymentService(
         payments=payment_repository,
         orders=order_repository,
         order_service=order_service,
         settings=settings,
         reporting_service=reporting_service,
+        sender=sender,
     )
     reservation_service = ReservationService(
         reservations=reservation_repository,
         settings=settings,
         reporting_service=reporting_service,
+        sender=sender,
     )
+
     conversation = None
     promotion_service = PromotionService()
     if settings.groq_api_key:
@@ -160,7 +175,7 @@ async def lifespan(app: FastAPI):
             timeout_seconds=settings.groq_timeout_seconds, http_client=http_client,
         )
         conversation = ConversationOrchestrator(
-            provider=provider, tools=create_phase4_tool_registry(menu_operations), menu_operations=menu_operations,
+            provider=provider, tools=create_phase4_tool_registry(menu_operations, delivery_operations), menu_operations=menu_operations,
             sessions=repository, max_tool_rounds=settings.max_tool_rounds,
             max_history_messages=settings.max_conversation_history_messages,
             cart_service=cart_service,
@@ -169,6 +184,7 @@ async def lifespan(app: FastAPI):
             reservation_service=reservation_service,
             operational_service=operational_service,
         )
+
     app.state.whatsapp_repository = repository
     app.state.menu_operations = menu_operations
     app.state.cart_service = cart_service

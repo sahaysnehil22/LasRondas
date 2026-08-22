@@ -36,6 +36,7 @@ from app.schemas.reservations import (
     ReservationStatusInput,
 )
 from app.tools.cart import CartToolOperations
+from app.tools.delivery import DeliveryToolOperations, ResolveDeliveryZoneInput
 from app.tools.menu import MenuToolOperations
 from app.tools.operational import OperationalToolOperations
 from app.tools.orders import OrderToolOperations
@@ -115,7 +116,7 @@ class ToolRegistry:
             return ToolExecutionResult(ok=False, tool_name=name, error={"code": "tool_execution_failed", "message": "Tool execution failed."})
 
 
-def create_phase4_tool_registry(operations: MenuToolOperations) -> ToolRegistry:
+def create_phase4_tool_registry(operations: MenuToolOperations, delivery: DeliveryToolOperations | None = None) -> ToolRegistry:
     registry = ToolRegistry()
     registry.register("get_business_status", "Get backend-calculated business status.", EmptyInput, lambda _: _value(operations.get_business_status()))
     registry.register("get_available_rubros", "Get rubros currently open.", EmptyInput, lambda _: _value(operations.get_available_rubros()))
@@ -124,7 +125,10 @@ def create_phase4_tool_registry(operations: MenuToolOperations) -> ToolRegistry:
     registry.register("get_menu_item", "Get one menu item by exact name or ID.", MenuItemInput, lambda value: operations.get_menu_item(value.identifier, value.rubro))
     registry.register("get_item_options", "Get valid options for a selected menu item.", ItemIdInput, lambda value: operations.get_item_options(value.item_id))
     registry.register("check_item_availability", "Check if a menu item is orderable.", ItemIdInput, lambda value: operations.check_item_availability(value.item_id))
+    if delivery is not None:
+        registry.register("resolve_delivery_zone", "Identify Huamanga delivery zone and fee for a customer address or landmark.", ResolveDeliveryZoneInput, delivery.resolve_delivery_zone)
     return registry
+
 
 
 def create_phase5a_tool_registry(operations: MenuToolOperations, cart: CartToolOperations) -> ToolRegistry:

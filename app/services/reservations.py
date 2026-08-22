@@ -3,6 +3,8 @@ from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
+import structlog
+
 from app.core.config import Settings
 from app.models.domain import ReservationStatus
 from app.repositories.reservations import ReservationRepository
@@ -12,6 +14,9 @@ from app.schemas.reservations import (
     ReservationChangeInput,
     ReservationResult,
 )
+from app.services.whatsapp import WhatsAppMessageSender
+
+logger = structlog.get_logger(__name__)
 
 
 class ReservationError(ValueError):
@@ -51,10 +56,13 @@ class ReservationService:
         reservations: ReservationRepository,
         settings: Settings,
         reporting_service: Any = None,
+        sender: WhatsAppMessageSender | None = None,
     ) -> None:
         self._reservations = reservations
         self._settings = settings
         self._reporting = reporting_service
+        self._sender = sender
+
 
     async def create_reservation(
         self, *, customer_id: UUID, request: CreateReservationInput
@@ -97,7 +105,9 @@ class ReservationService:
 
         saved = await self._reservations.create(new_reservation)
         await self._trigger_reporting(saved)
+        await self._notify_staff_reservation(saved)
         return saved
+
 
     async def confirm_reservation(
         self, *, reservation_id: UUID, reviewed_by: str = "staff"
@@ -191,7 +201,29 @@ class ReservationService:
         )
         saved = await self._reservations.update(updated)
         await self._trigger_reporting(saved)
+        if saved.status in {ReservationStatus.REQUESTED, ReservationStatus.UNDER_REVIEW}:
+            await self._notify_staff_reservation(saved)
         return saved
+
+    async def _notify_staff_reservation(self, reservation: ReservationResult) -> bool:
+        recipient = self._settings.effective_staff_whatsapp_recipient
+        if not recipient or not self._sender:
+            return False
+        rubro_name = reservation.rubro.value.upper() if reservation.rubro else "GENERAL"
+        msg = (
+            f"ALERTA RESERVA: Nueva solicitud de reserva ({rubro_name}). "
+            f"Cliente: {reservation.customer_name} ({reservation.customer_phone}). "
+            f"Fecha/Hora: {reservation.reservation_date} {reservation.reservation_time}. "
+            f"Personas: {reservation.party_size}. Estado: {reservation.status.value.upper()}."
+        )
+        try:
+            await self._sender.send_text(to=recipient, body=msg)
+            logger.info("staff_reservation_notification_sent", recipient=recipient, reservation_id=str(reservation.id))
+            return True
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("staff_reservation_notification_failed", recipient=recipient, error=str(exc))
+            return False
+
 
     async def cancel_reservation_request(
         self, *, customer_id: UUID, request: ReservationCancelInput

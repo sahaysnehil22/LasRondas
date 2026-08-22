@@ -27,18 +27,29 @@ class Settings(BaseSettings):
     meta_access_token: SecretStr | None = None
     meta_phone_number_id: str | None = None
     meta_graph_api_version: str = "v22.0"
-    whatsapp_admin_recipient: str | None = None
+    staff_whatsapp_recipient: str | None = Field(default=None, validation_alias="STAFF_WHATSAPP_RECIPIENT")
+    whatsapp_admin_recipient: str | None = Field(default=None, validation_alias="WHATSAPP_ADMIN_RECIPIENT")
     google_sheets_spreadsheet_id: str | None = None
+
+    @property
+    def effective_staff_whatsapp_recipient(self) -> str | None:
+        raw = self.staff_whatsapp_recipient or self.whatsapp_admin_recipient
+        if not raw:
+            return None
+        cleaned = "".join(c for c in raw if c.isdigit())
+        return cleaned or None
+
+
     google_service_account_json: SecretStr | None = None
 
     yape_number: str = "912057138"
     bank_transfer_details: str | None = None
-    delivery_pricing_policy: str = "staff_quote_required"
     pickup_wait_minutes: int = Field(default=30, ge=1)
     busy_delay_minutes: int = Field(default=60, ge=0)
     order_change_window_minutes: int = Field(default=5, ge=0)
     delivery_fee: Decimal | None = None
     staff_api_key: SecretStr | None = None
+
 
 
 @lru_cache

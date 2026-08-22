@@ -71,7 +71,7 @@ class CartService:
         except InvalidItemOptionError as exc:
             raise CartError("invalid_options", "The selected options are not valid for this item.") from exc
         options = await self._selected_options(item.id, option_ids)
-        base_price = self._base_price(item.pickup_price, item.delivery_price, request.fulfillment_type)
+        base_price = item.pickup_price
         unit_price = (base_price + sum((option.price_delta for option in options), Decimal("0.00"))).quantize(
             PENNY, rounding=ROUND_HALF_UP
         )
@@ -139,15 +139,24 @@ class CartService:
     @staticmethod
     def _base_price(pickup_price: Decimal, delivery_price: Decimal | None,
                     fulfillment_type: FulfillmentType) -> Decimal:
-        if fulfillment_type is FulfillmentType.DELIVERY:
-            if delivery_price is None:
-                raise CartError("delivery_pricing_unavailable", "Delivery pricing requires configuration.")
-            return delivery_price
         return pickup_price
 
     @staticmethod
-    def _with_totals(cart: CartResult) -> CartResult:
+    def _with_totals(cart: CartResult, resolved_delivery_fee: Decimal | None = None) -> CartResult:
         subtotal = sum((item.subtotal for item in cart.items), Decimal("0.00")).quantize(PENNY, rounding=ROUND_HALF_UP)
-        return cart.model_copy(update={"subtotal": subtotal, "total": subtotal,
-                                       "delivery_fee": None,
-                                       "delivery_pricing_pending": cart.fulfillment_type is FulfillmentType.DELIVERY})
+        if cart.fulfillment_type is FulfillmentType.DELIVERY:
+            fee = resolved_delivery_fee if resolved_delivery_fee is not None else cart.delivery_fee
+            if fee is not None:
+                total = (subtotal + fee).quantize(PENNY, rounding=ROUND_HALF_UP)
+                pending = False
+            else:
+                total = subtotal
+                pending = True
+        else:
+            fee = Decimal("0.00")
+            total = subtotal
+            pending = False
+        return cart.model_copy(update={"subtotal": subtotal, "total": total,
+                                       "delivery_fee": fee,
+                                       "delivery_pricing_pending": pending})
+

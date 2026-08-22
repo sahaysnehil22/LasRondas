@@ -98,25 +98,23 @@ async def test_empty_cart_can_change_default_fulfillment_before_first_item() -> 
     assert pickup.id == empty.id
     assert pickup.fulfillment_type is FulfillmentType.PICKUP
 
-    # Delivery remains a valid later choice while the cart is empty; it fails
-    # only for the deliberate missing delivery-price configuration.
+    # Delivery remains a valid choice while the cart is empty or with items;
+    # item addition uses the uniform dish price, and delivery_pricing_pending is True until zone fee resolution.
     delivery = await service.create_or_get_cart(customer_id=customer, fulfillment_type=FulfillmentType.DELIVERY)
     assert delivery.fulfillment_type is FulfillmentType.DELIVERY
     assert delivery.delivery_fee is None
+    assert delivery.delivery_pricing_pending is True
     assert delivery.total == Decimal("0.00")
     item = await service._menu.get_menu_item("Ceviche de pescado")
-    with pytest.raises(CartError, match="Delivery pricing"):
-        await service.add_item(customer_id=customer, request=CartAddItemInput(
-            menu_item_id=item.id, quantity=1, fulfillment_type=FulfillmentType.DELIVERY
-        ))
+    delivery_cart = await service.add_item(customer_id=customer, request=CartAddItemInput(
+        menu_item_id=item.id, quantity=1, fulfillment_type=FulfillmentType.DELIVERY
+    ))
+    assert delivery_cart.fulfillment_type is FulfillmentType.DELIVERY
+    assert delivery_cart.subtotal == Decimal("64.00")
+    assert delivery_cart.delivery_pricing_pending is True
     session = await sessions.get_or_create_session(customer_id=customer)
     assert session["active_cart_id"] == str(delivery.id)
-    assert session["active_rubro"] is None
-    pickup = await service.add_item(customer_id=customer, request=CartAddItemInput(
-        menu_item_id=item.id, quantity=1, fulfillment_type=FulfillmentType.PICKUP
-    ))
-    assert pickup.fulfillment_type is FulfillmentType.PICKUP
-    assert (await sessions.get_or_create_session(customer_id=customer))["active_rubro"] == "cevicheria"
+
 
 
 @pytest.mark.asyncio
@@ -221,15 +219,15 @@ async def test_cart_quantity_update_remove_clear_and_delivery_pricing_are_safe()
     service, sessions = await make_service()
     customer = await customer_id(sessions)
     item = await service._menu.get_menu_item("Ceviche de pescado")
-    with pytest.raises(CartError) as delivery:
-        await service.add_item(customer_id=customer, request=CartAddItemInput(menu_item_id=item.id, quantity=1,
-                                                                                fulfillment_type=FulfillmentType.DELIVERY))
-    assert delivery.value.code == "delivery_pricing_unavailable"
+    cart = await service.add_item(customer_id=customer, request=CartAddItemInput(menu_item_id=item.id, quantity=1,
+                                                                            fulfillment_type=FulfillmentType.DELIVERY))
+    assert cart.subtotal == Decimal("64.00")
+    assert cart.delivery_pricing_pending is True
 
-    cart = await service.add_item(customer_id=customer, request=CartAddItemInput(menu_item_id=item.id, quantity=1))
     cart = await service.update_item_quantity(customer_id=customer, cart_item_id=cart.items[0].id, quantity=3)
     assert cart.subtotal == Decimal("192.00")
     cart = await service.remove_item(customer_id=customer, cart_item_id=cart.items[0].id)
     assert cart.total == Decimal("0.00")
     cart = await service.clear_cart(customer_id=customer)
     assert cart.items == []
+

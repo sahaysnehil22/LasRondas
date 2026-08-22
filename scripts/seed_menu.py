@@ -16,11 +16,14 @@ def normalized_name(value: str) -> str:
 
 
 def get_client() -> Client:
+    from dotenv import load_dotenv
+    load_dotenv()
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to seed menu data.")
     return create_client(url, key)
+
 
 
 def seed(client: Client, source: dict) -> None:

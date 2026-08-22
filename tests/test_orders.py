@@ -10,7 +10,7 @@ from app.repositories.orders import InMemoryOrderRepository
 from app.repositories.whatsapp import InMemoryWhatsAppRepository
 from app.schemas.cart import CartAddItemInput
 from app.schemas.orders import CreateOrderInput
-from app.services.cart import CartError, CartService
+from app.services.cart import CartService
 from app.services.menu import MenuService
 from app.services.orders import OrderError, OrderService
 
@@ -64,12 +64,6 @@ async def test_checkout_revalidates_availability_and_is_idempotent() -> None:
 async def test_delivery_requires_configured_item_prices_and_delivery_fee() -> None:
     cart_service, orders, menu, customer = await services()
     item = await menu.get_menu_item("Ceviche de pescado")
-    with pytest.raises(CartError):
-        await cart_service.add_item(customer_id=customer, request=CartAddItemInput(
-            menu_item_id=item.id, quantity=1, fulfillment_type=FulfillmentType.DELIVERY
-        ))
-    repo = menu._repository
-    repo.items[item.id] = repo.items[item.id].model_copy(update={"delivery_price": Decimal("70.00")})
     await cart_service.add_item(customer_id=customer, request=CartAddItemInput(
         menu_item_id=item.id, quantity=1, fulfillment_type=FulfillmentType.DELIVERY
     ))
@@ -78,6 +72,7 @@ async def test_delivery_requires_configured_item_prices_and_delivery_fee() -> No
     with pytest.raises(OrderError) as missing_fee:
         await orders.create_order(customer_id=customer, request=request)
     assert missing_fee.value.code == "delivery_fee_unavailable"
+
 
 
 @pytest.mark.asyncio

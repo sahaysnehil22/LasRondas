@@ -2,6 +2,8 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
+import structlog
+
 from app.core.config import Settings
 from app.models.domain import OrderStatus, PaymentMethod, PaymentStatus
 from app.repositories.orders import OrderRepository
@@ -13,6 +15,9 @@ from app.schemas.payments import (
     PaymentResult,
 )
 from app.services.orders import OrderService
+from app.services.whatsapp import WhatsAppMessageSender
+
+logger = structlog.get_logger(__name__)
 
 
 class PaymentError(ValueError):
@@ -40,12 +45,15 @@ class PaymentService:
         order_service: OrderService,
         settings: Settings,
         reporting_service: Any = None,
+        sender: WhatsAppMessageSender | None = None,
     ) -> None:
         self._payments = payments
         self._orders = orders
         self._order_service = order_service
         self._settings = settings
         self._reporting = reporting_service
+        self._sender = sender
+
 
 
     async def get_payment_instructions(
@@ -129,6 +137,7 @@ class PaymentService:
             })
             saved = await self._payments.update(updated)
             await self._orders.update_payment_status(order_id=order.id, payment_status=target_status)
+            await self._notify_staff_payment_proof(order, saved)
             return PaymentProofResult(
                 payment_id=saved.id,
                 order_id=order.id,
@@ -155,6 +164,7 @@ class PaymentService:
         )
         saved = await self._payments.create(new_payment)
         await self._orders.update_payment_status(order_id=order.id, payment_status=PaymentStatus.PENDING_STAFF_APPROVAL)
+        await self._notify_staff_payment_proof(order, saved)
 
         return PaymentProofResult(
             payment_id=saved.id,
@@ -164,6 +174,24 @@ class PaymentService:
             proof_media_path=saved.proof_media_path,
             message="Comprobante de pago recibido y registrado. Está pendiente de revisión por el personal.",
         )
+
+    async def _notify_staff_payment_proof(self, order: Any, payment: PaymentResult) -> bool:
+        recipient = self._settings.effective_staff_whatsapp_recipient
+        if not recipient or not self._sender:
+            return False
+        order_ref = f"#{order.order_number}" if getattr(order, "order_number", None) else str(order.id)[:8]
+        cust_name = getattr(order, "customer_name", "") or "Cliente"
+        phone = getattr(order, "customer_phone", "") or ""
+        cust_info = f"{cust_name} ({phone})" if phone else cust_name
+        msg = f"ALERTA PAGO: Nuevo comprobante recibido para pedido {order_ref}. Cliente: {cust_info}. Monto: S/{payment.amount}. Método: {payment.payment_method.value.upper()}. Pendiente de revisión en el sistema staff."
+        try:
+            await self._sender.send_text(to=recipient, body=msg)
+            logger.info("staff_payment_notification_sent", recipient=recipient, order_id=str(order.id), payment_id=str(payment.id))
+            return True
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("staff_payment_notification_failed", recipient=recipient, error=str(exc))
+            return False
+
 
     async def approve_payment(
         self, payment_id: UUID, reviewed_by: str = "staff"

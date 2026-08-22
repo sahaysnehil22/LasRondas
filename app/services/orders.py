@@ -31,6 +31,7 @@ _TRANSITIONS = {
 class OrderService:
     def __init__(self, *, carts: CartService, cart_repository: CartRepository, menu: MenuService,
                  orders: OrderRepository, change_window_minutes: int, delivery_fee: Decimal | None = None,
+                 delivery_zone_service: Any = None,
                  reporting_service: Any = None, feedback_service: Any = None) -> None:
         self._carts = carts
         self._cart_repository = cart_repository
@@ -38,9 +39,9 @@ class OrderService:
         self._orders = orders
         self._change_window_minutes = change_window_minutes
         self._delivery_fee = delivery_fee
+        self._delivery_zone_service = delivery_zone_service
         self._reporting = reporting_service
         self._feedback = feedback_service
-
 
     async def start_checkout(self, *, customer_id: UUID, request: CheckoutRequest) -> dict:
         order = await self._validated_snapshot(customer_id=customer_id, request=request)
@@ -80,7 +81,6 @@ class OrderService:
         await self._trigger_feedback(updated)
         return updated
 
-
     async def request_cancellation(self, *, customer_id: UUID, order_id: UUID | None, now: datetime | None = None) -> OrderResult:
         order = await self.get_order_status(customer_id=customer_id, order_id=order_id)
         moment = now or datetime.now(UTC)
@@ -115,9 +115,6 @@ class OrderService:
             except Exception:  # noqa: BLE001, S110
                 pass
 
-
-
-
     async def _validated_snapshot(self, *, customer_id: UUID, request: CheckoutRequest) -> OrderResult:
         if request.fulfillment_type is FulfillmentType.DELIVERY and (not request.delivery_address or not request.delivery_reference):
             raise OrderError("missing_delivery_details", "Delivery address and reference are required.")
@@ -139,20 +136,34 @@ class OrderService:
             except InvalidItemOptionError as exc:
                 raise OrderError("cart_validation_failed", "The cart contains an invalid menu item or option.") from exc
             options = await self._options(menu_item.id, option_ids)
-            base = menu_item.delivery_price if request.fulfillment_type is FulfillmentType.DELIVERY else menu_item.pickup_price
-            if base is None:
-                raise OrderError("delivery_pricing_unavailable", "Delivery pricing requires configuration.")
+            base = menu_item.pickup_price
             unit = (base + sum((option.price_delta for option in options), Decimal("0.00"))).quantize(PENNY, rounding=ROUND_HALF_UP)
             items.append(OrderItemResult(menu_item_id=menu_item.id, item_name=menu_item.name, quantity=line.quantity,
                                          selected_options=options, unit_price=unit,
                                          subtotal=(unit * line.quantity).quantize(PENNY, rounding=ROUND_HALF_UP)))
         subtotal = sum((line.subtotal for line in items), Decimal("0.00")).quantize(PENNY, rounding=ROUND_HALF_UP)
         if request.fulfillment_type is FulfillmentType.DELIVERY:
-            if self._delivery_fee is None:
-                raise OrderError("delivery_fee_unavailable", "Delivery fee configuration is required.")
-            delivery_fee = self._delivery_fee
+            delivery_fee: Decimal | None = None
+            if self._delivery_zone_service:
+                address_text = f"{request.delivery_address or ''} {request.delivery_reference or ''}".strip()
+                match = await self._delivery_zone_service.resolve_location(address_text)
+                if match.outside_coverage:
+                    raise OrderError("delivery_outside_coverage", match.message)
+                if match.matched and match.zone and match.zone.fee is not None:
+                    delivery_fee = match.zone.fee
+                elif match.ambiguous:
+                    raise OrderError("delivery_zone_ambiguous", match.message)
+                elif match.matched and match.zone and match.zone.fee is None:
+                    raise OrderError("delivery_fee_unresolved", match.message)
+
+            if delivery_fee is None:
+                if self._delivery_fee is not None:
+                    delivery_fee = self._delivery_fee
+                else:
+                    raise OrderError("delivery_fee_unavailable", "Delivery fee configuration or resolved zone fee is required.")
         else:
             delivery_fee = Decimal("0.00")
+
         now = datetime.now(UTC)
         deadline = now + timedelta(minutes=self._change_window_minutes)
         payment_method = request.payment_method
@@ -166,6 +177,7 @@ class OrderService:
                            total=(subtotal + delivery_fee).quantize(PENNY, rounding=ROUND_HALF_UP),
                            idempotency_key=request.idempotency_key, confirmed_at=now,
                            modification_deadline=deadline, cancellation_deadline=deadline)
+
 
     async def _options(self, item_id: UUID, option_ids: list[UUID]) -> list[SelectedOptionSnapshot]:
         options = {option.id: option for group in await self._menu.get_item_options(item_id) for option in group.options}

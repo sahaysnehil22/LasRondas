@@ -9,15 +9,23 @@ from tests.test_meta_webhook import webhook_payload
 
 
 def client_with_env(monkeypatch, **environment: str) -> TestClient:
+    monkeypatch.delenv("META_APP_SECRET", raising=False)
+    monkeypatch.delenv("META_VERIFY_TOKEN", raising=False)
     for key, value in environment.items():
         monkeypatch.setenv(key, value)
     get_settings.cache_clear()
     settings = get_settings()
+    object.__setattr__(settings, "app_env", "development")
     if "SUPABASE_URL" not in environment:
-        monkeypatch.setattr(settings, "supabase_url", None)
+        object.__setattr__(settings, "supabase_url", None)
     if "SUPABASE_SERVICE_ROLE_KEY" not in environment:
-        monkeypatch.setattr(settings, "supabase_service_role_key", None)
+        object.__setattr__(settings, "supabase_service_role_key", None)
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
     return TestClient(create_app())
+
+
+
+
 
 
 

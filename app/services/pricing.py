@@ -10,15 +10,10 @@ class DeliveryPriceUnavailableError(ValueError):
 
 
 def item_unit_price(item: MenuItem, fulfillment_type: FulfillmentType) -> Decimal:
-    if fulfillment_type is FulfillmentType.DELIVERY:
-        if item.delivery_price is None:
-            raise DeliveryPriceUnavailableError(
-                f"Delivery price for {item.name!r} requires staff configuration."
-            )
-        return item.delivery_price
-    # Las Rondas currently uses the same authoritative menu price for dine-in
-    # and pickup. Delivery is intentionally separate and is never inferred.
+    # Per business rules, menu item prices are fixed across Dine-in, Pickup, and Delivery.
+    # Delivery fee is applied separately at the order/cart level based on delivery zone.
     return item.pickup_price
+
 
 
 def quote_item(item: MenuItem, fulfillment_type: FulfillmentType, quantity: int) -> PriceQuote:

@@ -32,7 +32,13 @@ from app.tools.reservations import ReservationToolOperations
 
 @pytest.fixture
 def op_setup():
-    settings = Settings(timezone="America/Lima", max_cart_item_quantity=20)
+    settings = Settings(
+        STAFF_WHATSAPP_RECIPIENT=None,
+        WHATSAPP_ADMIN_RECIPIENT=None,
+        timezone="America/Lima",
+        max_cart_item_quantity=20,
+    )
+
     menu_repo = InMemoryMenuRepository()
     menu_svc = MenuService(menu_repo)
     status_repo = InMemoryOperationalStatusRepository()
