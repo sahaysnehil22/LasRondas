@@ -1,0 +1,37 @@
+[project]
+name = "las-rondas-backend"
+version = "0.1.0"
+description = "WhatsApp ordering backend for Las Rondas Cevichería & Carnes"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "pydantic-settings>=2.6,<3.0",
+  "supabase>=2.10,<3.0",
+  "httpx>=0.27,<1.0",
+  "groq>=0.13,<1.0",
+  "structlog>=24.4,<26.0",
+  "gspread>=6.0,<7.0",
+  "google-auth>=2.0,<3.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3,<9.0",
+  "pytest-asyncio>=0.24,<1.0",
+  "ruff>=0.8,<1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+

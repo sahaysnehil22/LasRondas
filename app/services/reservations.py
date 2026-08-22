@@ -1,0 +1,276 @@
+from datetime import UTC, date, datetime, time
+from typing import Any
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from app.core.config import Settings
+from app.models.domain import ReservationStatus
+from app.repositories.reservations import ReservationRepository
+from app.schemas.reservations import (
+    CreateReservationInput,
+    ReservationCancelInput,
+    ReservationChangeInput,
+    ReservationResult,
+)
+
+
+class ReservationError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+_VALID_TRANSITIONS: dict[ReservationStatus, set[ReservationStatus]] = {
+    ReservationStatus.REQUESTED: {
+        ReservationStatus.UNDER_REVIEW,
+        ReservationStatus.CONFIRMED,
+        ReservationStatus.REJECTED,
+        ReservationStatus.CANCELLED,
+    },
+    ReservationStatus.UNDER_REVIEW: {
+        ReservationStatus.CONFIRMED,
+        ReservationStatus.REJECTED,
+        ReservationStatus.CANCELLED,
+    },
+    ReservationStatus.CONFIRMED: {
+        ReservationStatus.CANCELLED,
+        ReservationStatus.COMPLETED,
+        ReservationStatus.UNDER_REVIEW,  # Re-review on customer change
+    },
+    ReservationStatus.REJECTED: set(),
+    ReservationStatus.CANCELLED: set(),
+    ReservationStatus.COMPLETED: set(),
+}
+
+
+class ReservationService:
+    def __init__(
+        self,
+        *,
+        reservations: ReservationRepository,
+        settings: Settings,
+        reporting_service: Any = None,
+    ) -> None:
+        self._reservations = reservations
+        self._settings = settings
+        self._reporting = reporting_service
+
+    async def create_reservation(
+        self, *, customer_id: UUID, request: CreateReservationInput
+    ) -> ReservationResult:
+        if request.idempotency_key:
+            existing = await self._reservations.get_by_idempotency(
+                customer_id=customer_id, idempotency_key=request.idempotency_key
+            )
+            if existing:
+                await self._trigger_reporting(existing)
+                return existing
+
+        if not request.customer_name or not request.customer_name.strip():
+            raise ReservationError("invalid_customer_name", "El nombre de contacto es requerido.")
+
+        if request.party_size <= 0:
+            raise ReservationError("invalid_party_size", "El número de personas debe ser mayor a cero.")
+
+        reservation_at = self._parse_and_validate_datetime(request.reservation_date, request.reservation_time)
+        now = datetime.now(UTC)
+
+        new_reservation = ReservationResult(
+            id=uuid4(),
+            customer_id=customer_id,
+            rubro=request.rubro,
+            customer_name=request.customer_name.strip(),
+            customer_phone=request.customer_phone or "",
+            reservation_date=request.reservation_date,
+            reservation_time=request.reservation_time,
+            reservation_at=reservation_at,
+            party_size=request.party_size,
+            occasion=request.occasion,
+            special_requests=request.special_requests,
+            notes=request.special_requests,
+            status=ReservationStatus.REQUESTED,
+            idempotency_key=request.idempotency_key,
+            created_at=now,
+            updated_at=now,
+        )
+
+        saved = await self._reservations.create(new_reservation)
+        await self._trigger_reporting(saved)
+        return saved
+
+    async def confirm_reservation(
+        self, *, reservation_id: UUID, reviewed_by: str = "staff"
+    ) -> ReservationResult:
+        res = await self._reservations.get(reservation_id)
+        if res is None:
+            raise ReservationError("reservation_not_found", "No se encontró la reserva especificada.")
+
+        if res.status is ReservationStatus.CONFIRMED:
+            raise ReservationError("already_confirmed", "Esta reserva ya fue confirmada previamente.")
+
+        self._validate_transition(res.status, ReservationStatus.CONFIRMED)
+        now = datetime.now(UTC)
+
+        updated = res.model_copy(
+            update={
+                "status": ReservationStatus.CONFIRMED,
+                "confirmed_at": now,
+                "reviewed_by": reviewed_by,
+                "updated_at": now,
+            }
+        )
+        saved = await self._reservations.update(updated)
+        await self._trigger_reporting(saved)
+        return saved
+
+    async def reject_reservation(
+        self, *, reservation_id: UUID, rejection_reason: str | None = None, reviewed_by: str = "staff"
+    ) -> ReservationResult:
+        res = await self._reservations.get(reservation_id)
+        if res is None:
+            raise ReservationError("reservation_not_found", "No se encontró la reserva especificada.")
+
+        if res.status is ReservationStatus.CONFIRMED:
+            raise ReservationError("invalid_reservation_transition", "No se puede rechazar una reserva que ya fue confirmada.")
+
+        self._validate_transition(res.status, ReservationStatus.REJECTED)
+        now = datetime.now(UTC)
+
+        updated = res.model_copy(
+            update={
+                "status": ReservationStatus.REJECTED,
+                "rejected_at": now,
+                "rejection_reason": rejection_reason or "Capacidad no disponible para la fecha y hora solicitadas.",
+                "reviewed_by": reviewed_by,
+                "updated_at": now,
+            }
+        )
+        saved = await self._reservations.update(updated)
+        await self._trigger_reporting(saved)
+        return saved
+
+    async def get_reservation_status(
+        self, *, customer_id: UUID, reservation_id: UUID | None = None
+    ) -> ReservationResult:
+        res = await self._resolve_reservation(customer_id=customer_id, reservation_id=reservation_id)
+        return res
+
+    async def request_reservation_change(
+        self, *, customer_id: UUID, request: ReservationChangeInput
+    ) -> ReservationResult:
+        res = await self._resolve_reservation(customer_id=customer_id, reservation_id=request.reservation_id)
+
+        if res.status in {ReservationStatus.CANCELLED, ReservationStatus.REJECTED, ReservationStatus.COMPLETED}:
+            raise ReservationError("invalid_reservation_state", "No se puede modificar una reserva cancelada, rechazada o completada.")
+
+        new_date = request.reservation_date or res.reservation_date
+        new_time = request.reservation_time or res.reservation_time
+        new_party = request.party_size or res.party_size
+
+        if new_party <= 0:
+            raise ReservationError("invalid_party_size", "El número de personas debe ser mayor a cero.")
+
+        new_at = self._parse_and_validate_datetime(new_date, new_time)
+        now = datetime.now(UTC)
+
+        # If it was confirmed, change back to under_review for staff re-confirmation
+        target_status = ReservationStatus.UNDER_REVIEW if res.status is ReservationStatus.CONFIRMED else res.status
+
+        updated = res.model_copy(
+            update={
+                "reservation_date": new_date,
+                "reservation_time": new_time,
+                "reservation_at": new_at,
+                "party_size": new_party,
+                "occasion": request.occasion or res.occasion,
+                "special_requests": request.special_requests or res.special_requests,
+                "status": target_status,
+                "updated_at": now,
+            }
+        )
+        saved = await self._reservations.update(updated)
+        await self._trigger_reporting(saved)
+        return saved
+
+    async def cancel_reservation_request(
+        self, *, customer_id: UUID, request: ReservationCancelInput
+    ) -> ReservationResult:
+        res = await self._resolve_reservation(customer_id=customer_id, reservation_id=request.reservation_id)
+
+        if res.status in {ReservationStatus.CANCELLED, ReservationStatus.REJECTED, ReservationStatus.COMPLETED}:
+            raise ReservationError("invalid_reservation_state", "Esta reserva no puede ser cancelada.")
+
+        self._validate_transition(res.status, ReservationStatus.CANCELLED)
+        now = datetime.now(UTC)
+
+        updated = res.model_copy(
+            update={
+                "status": ReservationStatus.CANCELLED,
+                "cancelled_at": now,
+                "notes": f"Cancelación por cliente: {request.reason}" if request.reason else res.notes,
+                "updated_at": now,
+            }
+        )
+        saved = await self._reservations.update(updated)
+        await self._trigger_reporting(saved)
+        return saved
+
+    async def _trigger_reporting(self, reservation: ReservationResult) -> None:
+        if self._reporting:
+            try:
+                await self._reporting.sync_reservation(reservation)
+            except Exception:  # noqa: BLE001, S110
+                pass
+
+
+
+    async def get_pending_reviews(self) -> list[ReservationResult]:
+        return await self._reservations.list_pending_reviews()
+
+    async def _resolve_reservation(
+        self, *, customer_id: UUID, reservation_id: UUID | None = None
+    ) -> ReservationResult:
+        if reservation_id:
+            res = await self._reservations.get(reservation_id)
+            if res is None or res.customer_id != customer_id:
+                raise ReservationError("reservation_not_found", "No se encontró la reserva solicitada.")
+            return res
+
+        latest = await self._reservations.get_by_customer_latest(customer_id)
+        if latest is None:
+            raise ReservationError("no_reservation_found", "No tienes ninguna reserva registrada.")
+        return latest
+
+    def _parse_and_validate_datetime(self, date_str: str, time_str: str) -> datetime:
+        try:
+            d = date.fromisoformat(date_str)
+        except ValueError as exc:
+            raise ReservationError("invalid_date", "Formato de fecha inválido. Usa AAAA-MM-DD.") from exc
+
+        try:
+            parts = time_str.strip().split(":")
+            t = time(hour=int(parts[0]), minute=int(parts[1]))
+        except Exception as exc:
+            raise ReservationError("invalid_time", "Formato de hora inválido. Usa HH:MM.") from exc
+
+        try:
+            tz = ZoneInfo(self._settings.timezone)
+        except Exception:  # noqa: BLE001
+            tz = UTC
+
+        local_dt = datetime.combine(d, t, tzinfo=tz)
+        now_local = datetime.now(tz)
+
+        if local_dt < now_local:
+            raise ReservationError("past_reservation", "La fecha y hora de la reserva no pueden ser en el pasado.")
+
+        return local_dt.astimezone(UTC)
+
+    def _validate_transition(self, current: ReservationStatus, target: ReservationStatus) -> None:
+        allowed = _VALID_TRANSITIONS.get(current, set())
+        if target not in allowed:
+            raise ReservationError(
+                "invalid_reservation_transition",
+                f"Transición de reserva no permitida: {current.value} -> {target.value}.",
+            )

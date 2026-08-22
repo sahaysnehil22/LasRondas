@@ -1,0 +1,50 @@
+{
+  "categories": [
+    {"rubro":"cevicheria","slug":"familias","name":"Platos para familias","display_order":1},
+    {"rubro":"cevicheria","slug":"duos-trios","name":"Dúos y tríos","display_order":2},
+    {"rubro":"cevicheria","slug":"ninos","name":"Platos para niños","display_order":3},
+    {"rubro":"cevicheria","slug":"refrescantes","name":"Platos refrescantes","display_order":4},
+    {"rubro":"cevicheria","slug":"chicharrones-parrillas","name":"Chicharrones y parrillas","display_order":5},
+    {"rubro":"cevicheria","slug":"sopas-arroces","name":"Sopas y arroces","display_order":6},
+    {"rubro":"cevicheria","slug":"sabor-criollo","name":"Sabor criollo (viernes, sábado y domingo)","display_order":7},
+    {"rubro":"cevicheria","slug":"bebidas-defensas","name":"Bebidas levanta defensas (jarra de litro)","display_order":8},
+    {"rubro":"cevicheria","slug":"vinos","name":"Vinos","display_order":9},
+    {"rubro":"cevicheria","slug":"piscos","name":"Piscos","display_order":10},
+    {"rubro":"carnes","slug":"buffet","name":"Buffet de carnes (servido en espadas)","display_order":1},
+    {"rubro":"carnes","slug":"carnes-plato","name":"Carnes al plato (con acompañamientos ilimitados)","display_order":2},
+    {"rubro":"carnes","slug":"vinos-nacionales","name":"Vinos — Nacionales","display_order":4},
+    {"rubro":"carnes","slug":"vinos-chilenos","name":"Vinos — Chilenos","display_order":5},
+    {"rubro":"carnes","slug":"vinos-argentinos","name":"Vinos — Argentinos","display_order":6},
+    {"rubro":"carnes","slug":"calientitos","name":"Calientitos","display_order":7},
+    {"rubro":"carnes","slug":"bebidas","name":"Bebidas","display_order":8},
+    {"rubro":"carnes","slug":"cervezas","name":"Cervezas","display_order":9}
+  ],
+  "items": [
+    ["cevicheria","familias","Titanic Cevichero",300],["cevicheria","familias","Titanic Cevichela",300],["cevicheria","familias","Titanic Criollero",300],["cevicheria","familias","Ronda Marina",160],["cevicheria","familias","Ronda Lechera",160],
+    ["cevicheria","duos-trios","Dúo 1: Ceviche de pescado con chicharrón de pescado",74],["cevicheria","duos-trios","Dúo 2: Ceviche de pescado con chaufa de mariscos",74],["cevicheria","duos-trios","Dúo 3: Ceviche de pescado con causa (matrimonio)",74],["cevicheria","duos-trios","Trío 1: Ceviche mixto + chicharrón mixto + chaufa de mariscos",85],["cevicheria","duos-trios","Trío 2: Ceviche de pescado + chicharrón de pescado + arroz con mariscos",85],
+    ["cevicheria","ninos","Ronda Kid's",60],["cevicheria","ninos","Milanesa de pollo y pescado",60],["cevicheria","ninos","Cheesecake de avena o quinua",10],["cevicheria","ninos","Helado artesanal copa",10],
+    ["cevicheria","refrescantes","Maki causa de langostinos",56],["cevicheria","refrescantes","Ceviche de pescado",64],["cevicheria","refrescantes","Pulpo al olivo",80],["cevicheria","refrescantes","Ceviche mixto",70],["cevicheria","refrescantes","Leche gareca",54],
+    ["cevicheria","chicharrones-parrillas","Chicharrón de pescado",64],["cevicheria","chicharrones-parrillas","Chicharrón mixto",70],["cevicheria","chicharrones-parrillas","Pachamanca marina",70],["cevicheria","chicharrones-parrillas","Parrilla marina",70],["cevicheria","chicharrones-parrillas","Parrilla de pollo a la hawaiana",54],["cevicheria","chicharrones-parrillas","Parrilla de pulpo",80],
+    ["cevicheria","sopas-arroces","Chaufa de mariscos",70],["cevicheria","sopas-arroces","Arroz con mariscos",70],["cevicheria","sopas-arroces","Chaufa de pescado",64],["cevicheria","sopas-arroces","Chilcano reactivador",64],["cevicheria","sopas-arroces","Parihuela de filete",64],["cevicheria","sopas-arroces","Parihuela de lenguado / cabrilla / chita",70],["cevicheria","sopas-arroces","Chupe de langostinos, camarones o cangrejo",70],
+    ["cevicheria","sabor-criollo","Trío criollo: arroz con pato + costillares + cabrito a la norteña",85],["cevicheria","sabor-criollo","Arroz con pato",65],["cevicheria","sabor-criollo","Costillares",54],["cevicheria","sabor-criollo","Cabrito a la norteña",54],
+    ["cevicheria","bebidas-defensas","Maracumango",20],["cevicheria","bebidas-defensas","Camu camu",20],["cevicheria","bebidas-defensas","Cocona",20],["cevicheria","bebidas-defensas","Maracuyá",20],["cevicheria","bebidas-defensas","Limonada americana",20],
+    ["cevicheria","vinos","Tabernero Vittoria",60],["cevicheria","vinos","Casillero del Diablo",70],["cevicheria","vinos","Navarro Correa",90],
+    ["cevicheria","piscos","Pisco sour",60],["cevicheria","piscos","Maracuyá sour",60],["cevicheria","piscos","Chilcano de mango",60],["cevicheria","piscos","Mango colado",60],
+    ["carnes","buffet","Buffet adulto, por persona",159.99],
+    ["carnes","buffet","Titanic Parrillero (para compartir)",599,"Corte de preferencia de 1 kg (picaña, bife angosto, colita de cuadril o T-bone) + panceta de cerdo 500 gr + 6 alitas BBQ + 6 chorizos + 4 porciones de nativa + acompañamientos ilimitados."],
+    ["carnes","carnes-plato","Picaña ciudad de lago — Argentino, 400 gr",150],["carnes","carnes-plato","Bife Ancho ciudad de lago — Argentino, 400 gr",160],["carnes","carnes-plato","Colita de Cuadril ciudad de lago, 400 gr",140],["carnes","carnes-plato","T-Bone 1 kg aprox., para 2 o 3 personas",310],["carnes","carnes-plato","Tomahawk 1 kg aprox., para 2 o 3 personas",350],["carnes","carnes-plato","Picaña ciudad de lago 1 kg, para 2 o 3 personas",360],["carnes","carnes-plato","Bife Ancho ciudad de lago (porción grande)",390],["carnes","carnes-plato","Colita de Cuadril ciudad de lago (porción grande)",300],["carnes","carnes-plato","Lomo Saltado",60],["carnes","carnes-plato","Costillas de chancho clásico o en salsa BBQ",50],["carnes","carnes-plato","Pollo a la Parrilla",50],["carnes","carnes-plato","Alitas a la BBQ",45],
+    ["carnes","vinos-nacionales","Intipalka Reserva Malbec",80],["carnes","vinos-nacionales","Tacama especial Malbec",90],["carnes","vinos-nacionales","Tabernero Vittoria",60],
+    ["carnes","vinos-chilenos","Casillero del Diablo Cabernet",70],["carnes","vinos-chilenos","Misiones de Rengo Carmenere",75],["carnes","vinos-chilenos","Tarapacá Reserva Carmenere",80],["carnes","vinos-chilenos","Marqués de Casa Concha Cabernet",139],
+    ["carnes","vinos-argentinos","Navarro Correa Malbec",90],["carnes","vinos-argentinos","Luigi Bosca Malbec",159],["carnes","vinos-argentinos","Altas las Hormigas Malbec",120],["carnes","vinos-argentinos","Los Cardos Malbec",90],
+    ["carnes","calientitos","Vaso de calientito de Pisco 4 Gallos",20],["carnes","calientitos","Jarra de calientito de Pisco 4 Gallos",70],["carnes","calientitos","Jarra de calientito de Pisco Portón",90],
+    ["carnes","bebidas","Maracumango",20],["carnes","bebidas","Maracuyá",20],["carnes","bebidas","Limonada Americana",20],
+    ["carnes","cervezas","Heineken",15],["carnes","cervezas","Stella Artois",15],["carnes","cervezas","Corona",12],["carnes","cervezas","Artesanal",15]
+  ],
+  "option_groups": [
+    {"rubro":"cevicheria","name":"Sal del ceviche","required":false,"applies_to":["Dúo 1: Ceviche de pescado con chicharrón de pescado","Dúo 2: Ceviche de pescado con chaufa de mariscos","Dúo 3: Ceviche de pescado con causa (matrimonio)","Trío 1: Ceviche mixto + chicharrón mixto + chaufa de mariscos","Trío 2: Ceviche de pescado + chicharrón de pescado + arroz con mariscos","Ceviche de pescado","Ceviche mixto"],"options":[["Regular",0],["Baja sal",0]]},
+    {"rubro":"cevicheria","name":"Cebolla","required":false,"applies_to":["Dúo 1: Ceviche de pescado con chicharrón de pescado","Dúo 2: Ceviche de pescado con chaufa de mariscos","Dúo 3: Ceviche de pescado con causa (matrimonio)","Trío 1: Ceviche mixto + chicharrón mixto + chaufa de mariscos","Trío 2: Ceviche de pescado + chicharrón de pescado + arroz con mariscos","Ceviche de pescado","Ceviche mixto"],"options":[["Con cebolla",0],["Sin cebolla",0]]},
+    {"rubro":"cevicheria","name":"Ají","required":false,"applies_to":["Dúo 1: Ceviche de pescado con chicharrón de pescado","Dúo 2: Ceviche de pescado con chaufa de mariscos","Dúo 3: Ceviche de pescado con causa (matrimonio)","Trío 1: Ceviche mixto + chicharrón mixto + chaufa de mariscos","Trío 2: Ceviche de pescado + chicharrón de pescado + arroz con mariscos","Ceviche de pescado","Ceviche mixto"],"options":[["Ají ligero",0],["Ají extra",0]]},
+    {"rubro":"carnes","name":"Término de cocción","required":false,"applies_to":["Picaña ciudad de lago — Argentino, 400 gr","Bife Ancho ciudad de lago — Argentino, 400 gr","Colita de Cuadril ciudad de lago, 400 gr","T-Bone 1 kg aprox., para 2 o 3 personas","Tomahawk 1 kg aprox., para 2 o 3 personas","Picaña ciudad de lago 1 kg, para 2 o 3 personas","Bife Ancho ciudad de lago (porción grande)","Colita de Cuadril ciudad de lago (porción grande)"],"options":[["Medio",0],["Tres cuartos",0],["Bien cocido",0]]},
+    {"rubro":"cevicheria","name":"Adicionales","required":false,"applies_to":["Dúo 1: Ceviche de pescado con chicharrón de pescado","Dúo 2: Ceviche de pescado con chaufa de mariscos","Dúo 3: Ceviche de pescado con causa (matrimonio)","Trío 1: Ceviche mixto + chicharrón mixto + chaufa de mariscos","Trío 2: Ceviche de pescado + chicharrón de pescado + arroz con mariscos","Ceviche de pescado","Ceviche mixto"],"options":[["Choclo",8],["Camote",8],["Papas nativas",8]]}
+  ]
+}

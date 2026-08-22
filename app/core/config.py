@@ -1,0 +1,46 @@
+from decimal import Decimal
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import AnyHttpUrl, Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
+
+
+    app_env: Literal["development", "test", "staging", "production"] = "development"
+    log_level: str = "INFO"
+    timezone: str = "America/Lima"
+
+    supabase_url: AnyHttpUrl | None = None
+    supabase_service_role_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    max_tool_rounds: int = Field(default=4, ge=1, le=10)
+    max_conversation_history_messages: int = Field(default=12, ge=2, le=50)
+    max_cart_item_quantity: int = Field(default=20, ge=1, le=100)
+    meta_verify_token: SecretStr | None = None
+    meta_app_secret: SecretStr | None = None
+    meta_access_token: SecretStr | None = None
+    meta_phone_number_id: str | None = None
+    meta_graph_api_version: str = "v22.0"
+    whatsapp_admin_recipient: str | None = None
+    google_sheets_spreadsheet_id: str | None = None
+    google_service_account_json: SecretStr | None = None
+
+    yape_number: str = "912057138"
+    bank_transfer_details: str | None = None
+    delivery_pricing_policy: str = "staff_quote_required"
+    pickup_wait_minutes: int = Field(default=30, ge=1)
+    busy_delay_minutes: int = Field(default=60, ge=0)
+    order_change_window_minutes: int = Field(default=5, ge=0)
+    delivery_fee: Decimal | None = None
+    staff_api_key: SecretStr | None = None
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
