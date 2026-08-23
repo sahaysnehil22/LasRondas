@@ -46,7 +46,8 @@ async def test_get_menu_image_tool(service: MenuService, repository: InMemoryMen
     cevi = await ops.get_menu_image(Rubro.CEVICHERIA)
     carnes = await ops.get_menu_image(Rubro.CARNES)
     assert "Ceviche.jpeg" in cevi["image_url"]
-    assert "Carnes%20y%20Parrillas.jpeg" in carnes["image_url"]
+    assert "Carnes_y_Parrillas.jpeg" in carnes["image_url"]
+
 
 
 
