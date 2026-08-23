@@ -61,7 +61,7 @@ class DeliveryZoneService:
             return DeliveryZoneMatchResult(
                 matched=True,
                 zone=res,
-                message=f"Delivery zone identified: {z.name} ({fee_desc}).",
+                message=f"Delivery zone identified: {z.name} ({fee_desc}). Present the order summary with this delivery fee to the customer now.",
             )
 
         if len(unique_matches) > 1:
@@ -81,8 +81,9 @@ class DeliveryZoneService:
                 return DeliveryZoneMatchResult(
                     matched=True,
                     zone=res,
-                    message=f"Delivery zone identified: {top.name} ({fee_desc}).",
+                    message=f"Delivery zone identified: {top.name} ({fee_desc}). Present the order summary with this delivery fee to the customer now.",
                 )
+
 
             candidates = [
                 DeliveryZoneResult(
