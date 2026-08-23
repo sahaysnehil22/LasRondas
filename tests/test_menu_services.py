@@ -30,6 +30,14 @@ async def test_partial_menu_search(service: MenuService) -> None:
 
 
 @pytest.mark.asyncio
+async def test_category_name_search(service: MenuService) -> None:
+    results = await service.search_menu("Platos para familias", Rubro.CEVICHERIA)
+    assert len(results) > 0
+    assert any(item.name == "Titanic Cevichero" for item in results)
+
+
+
+@pytest.mark.asyncio
 async def test_unavailable_and_inactive_items_exist_but_are_not_orderable(
     service: MenuService, repository: InMemoryMenuRepository
 ) -> None:

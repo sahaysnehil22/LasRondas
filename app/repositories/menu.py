@@ -92,7 +92,12 @@ class InMemoryMenuRepository(MenuRepository):
         return [
             item for item in self.items.values()
             if (rubro is None or item.rubro is rubro)
-            and (term in normalize_text(item.name) or (item.description and term in normalize_text(item.description)))
+            and (
+                term in normalize_text(item.name)
+                or (item.description and term in normalize_text(item.description))
+                or term in normalize_text(item.category.name)
+                or term in item.category.slug
+            )
         ]
 
     async def get_item(self, identifier: str | UUID, rubro: Rubro | None = None) -> MenuItemResult | None:
@@ -140,11 +145,29 @@ class SupabaseMenuRepository(MenuRepository):
         if not term:
             return []
         def search() -> list[MenuItemResult]:
-            request = self._client.table("menu_items").select("*,menu_categories(*)").ilike("normalized_name", f"%{term}%")
+            cat_request = self._client.table("menu_categories").select("id,name,slug")
+            if rubro:
+                cat_request = cat_request.eq("rubro", rubro.value)
+            all_cats = cat_request.execute().data
+            matched_cat_ids = [
+                c["id"] for c in all_cats
+                if term in normalize_text(c["name"]) or term in c.get("slug", "")
+            ]
+
+            request = self._client.table("menu_items").select("*,menu_categories(*)")
             if rubro:
                 request = request.eq("rubro", rubro.value)
-            return [self._item(row) for row in request.execute().data]
+
+            rows = request.execute().data
+            results = []
+            for row in rows:
+                norm_name = row.get("normalized_name") or normalize_text(row.get("name", ""))
+                norm_desc = normalize_text(row.get("description") or "")
+                if term in norm_name or term in norm_desc or row.get("category_id") in matched_cat_ids:
+                    results.append(self._item(row))
+            return results
         return await asyncio.to_thread(search)
+
 
     async def get_item(self, identifier: str | UUID, rubro: Rubro | None = None) -> MenuItemResult | None:
         def query() -> MenuItemResult | None:
