@@ -2,7 +2,7 @@ import asyncio
 import json
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from app.core.text import normalize_text
@@ -118,6 +118,25 @@ class InMemoryMenuRepository(MenuRepository):
         return self._item_options.get(item_id, [])
 
 
+import time
+
+import structlog
+
+logger = structlog.get_logger()
+
+
+def _execute_query(builder: Any, max_retries: int = 3) -> Any:
+    for attempt in range(1, max_retries + 1):
+        try:
+            return builder.execute()
+        except Exception as exc:
+            if attempt == max_retries:
+                logger.exception("supabase_query_failed_after_retries", attempt=attempt)
+                raise
+            logger.warning("supabase_query_retry", attempt=attempt, error=str(exc))
+            time.sleep(0.2 * (2 ** (attempt - 1)))
+
+
 class SupabaseMenuRepository(MenuRepository):
     def __init__(self, client: object) -> None:
         self._client = client
@@ -134,10 +153,15 @@ class SupabaseMenuRepository(MenuRepository):
 
     async def list_categories(self, rubro: Rubro | None = None) -> list[MenuCategoryResult]:
         def query() -> list[MenuCategoryResult]:
-            request = self._client.table("menu_categories").select("*").eq("active", True).order("display_order")
-            if rubro:
-                request = request.eq("rubro", rubro.value)
-            return [self._category(row) for row in request.execute().data]
+            try:
+                request = self._client.table("menu_categories").select("*").eq("active", True).order("display_order")
+                if rubro:
+                    request = request.eq("rubro", rubro.value)
+                res = _execute_query(request)
+                return [self._category(row) for row in res.data] if res and res.data else []
+            except Exception:
+                logger.exception("supabase_list_categories_failed")
+                return []
         return await asyncio.to_thread(query)
 
     async def search_items(self, query: str, rubro: Rubro | None = None) -> list[MenuItemResult]:
@@ -145,28 +169,35 @@ class SupabaseMenuRepository(MenuRepository):
         if not term:
             return []
         def search() -> list[MenuItemResult]:
-            cat_request = self._client.table("menu_categories").select("id,name,slug")
-            if rubro:
-                cat_request = cat_request.eq("rubro", rubro.value)
-            all_cats = cat_request.execute().data
-            matched_cat_ids = [
-                c["id"] for c in all_cats
-                if term in normalize_text(c["name"]) or term in c.get("slug", "")
-            ]
+            try:
+                cat_request = self._client.table("menu_categories").select("id,name,slug")
+                if rubro:
+                    cat_request = cat_request.eq("rubro", rubro.value)
+                cat_res = _execute_query(cat_request)
+                all_cats = cat_res.data if cat_res and cat_res.data else []
+                matched_cat_ids = [
+                    c["id"] for c in all_cats
+                    if term in normalize_text(c.get("name", "")) or term in c.get("slug", "")
+                ]
 
-            request = self._client.table("menu_items").select("*,menu_categories(*)")
-            if rubro:
-                request = request.eq("rubro", rubro.value)
+                request = self._client.table("menu_items").select("*,menu_categories(*)")
+                if rubro:
+                    request = request.eq("rubro", rubro.value)
 
-            rows = request.execute().data
-            results = []
-            for row in rows:
-                norm_name = row.get("normalized_name") or normalize_text(row.get("name", ""))
-                norm_desc = normalize_text(row.get("description") or "")
-                if term in norm_name or term in norm_desc or row.get("category_id") in matched_cat_ids:
-                    results.append(self._item(row))
-            return results
+                item_res = _execute_query(request)
+                rows = item_res.data if item_res and item_res.data else []
+                results = []
+                for row in rows:
+                    norm_name = row.get("normalized_name") or normalize_text(row.get("name", ""))
+                    norm_desc = normalize_text(row.get("description") or "")
+                    if term in norm_name or term in norm_desc or row.get("category_id") in matched_cat_ids:
+                        results.append(self._item(row))
+                return results
+            except Exception:
+                logger.exception("supabase_search_items_failed", query=query)
+                return []
         return await asyncio.to_thread(search)
+
 
 
     async def get_item(self, identifier: str | UUID, rubro: Rubro | None = None) -> MenuItemResult | None:
