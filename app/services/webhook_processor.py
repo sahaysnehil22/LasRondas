@@ -67,11 +67,13 @@ class WebhookProcessor:
 
                     if not handled_feedback and self._conversation and self._sender:
                         reply = await self._conversation.respond(incoming=incoming, customer=customer, session=session)
-                        try:
-                            sent = await self._sender.send_text(to=incoming.whatsapp_id, body=reply)
-                            logger.info("whatsapp_outbound_sent", event_id=incoming.event_id, message_id=sent.message_id)
-                        except Exception:
-                            logger.exception("whatsapp_outbound_failed", event_id=incoming.event_id)
+                        if reply and reply.strip():
+                            try:
+                                sent = await self._sender.send_text(to=incoming.whatsapp_id, body=reply)
+                                logger.info("whatsapp_outbound_sent", event_id=incoming.event_id, message_id=sent.message_id)
+                            except Exception:
+                                logger.exception("whatsapp_outbound_failed", event_id=incoming.event_id)
+
 
                 elif self._payment_service and incoming.message_type.value in {"image", "document"} and incoming.media:
                     try:

@@ -214,26 +214,28 @@ class ConversationOrchestrator:
     ) -> str:
         tools = tools or self._tools
         repeated_failures: set[tuple[str, str]] = set()
+        pending_image_url: str | None = None
         for round_number in range(1, self._max_tool_rounds + 1):
             logger.info("groq_request", event_id=event_id, round=round_number)
             turn = await self._provider.complete(messages=messages, tools=tools.definitions())
             if not turn.tool_calls:
                 if turn.content and turn.content.strip():
-                    return turn.content.strip()
+                    text_reply = turn.content.strip()
+                    if pending_image_url and self._sender and to_number:
+                        try:
+                            await self._sender.send_media(to=to_number, media_type="image", link=pending_image_url, caption=text_reply)
+                            logger.info("menu_image_outbound_sent", event_id=event_id, image_url=pending_image_url)
+                            return ""
+                        except Exception:
+                            logger.exception("menu_image_outbound_failed", event_id=event_id)
+                    return text_reply
                 raise GroqProviderError("empty_response", "Groq returned no final content.")
             messages.append(ChatMessage(role="assistant", content=turn.content, tool_calls=turn.tool_calls))
             for call in turn.tool_calls:
                 result = await tools.execute(call.name, call.arguments)
                 logger.info("tool_execution", event_id=event_id, round=round_number, tool_name=call.name, ok=result.ok)
-                if call.name == "get_menu_image" and result.ok and self._sender and to_number and isinstance(result.data, dict):
-                    image_url = result.data.get("image_url")
-                    caption = result.data.get("caption")
-                    if image_url:
-                        try:
-                            await self._sender.send_media(to=to_number, media_type="image", link=image_url, caption=caption)
-                            logger.info("menu_image_outbound_sent", event_id=event_id, image_url=image_url)
-                        except Exception:
-                            logger.exception("menu_image_outbound_failed", event_id=event_id)
+                if call.name == "get_menu_image" and result.ok and isinstance(result.data, dict):
+                    pending_image_url = result.data.get("image_url")
                 signature = (call.name, call.arguments)
                 if not result.ok and signature in repeated_failures:
                     return MAX_ROUNDS_FALLBACK
@@ -244,6 +246,7 @@ class ConversationOrchestrator:
                 ))
         logger.warning("tool_round_limit_reached", event_id=event_id, max_rounds=self._max_tool_rounds)
         return MAX_ROUNDS_FALLBACK
+
 
 
     async def _persist_history(
