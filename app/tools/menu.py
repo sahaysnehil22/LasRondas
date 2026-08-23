@@ -35,7 +35,7 @@ class MenuToolOperations:
     async def search_menu(self, query: str, rubro: Rubro | None = None) -> list[MenuItemResult]:
         return await self._menu.search_menu(query, rubro)
 
-    def get_menu_image(self, rubro: Rubro | None = None) -> dict[str, str]:
+    async def get_menu_image(self, rubro: Rubro | None = None) -> dict[str, str]:
         if rubro == Rubro.CARNES:
             return {
                 "image_url": "https://raw.githubusercontent.com/sahaysnehil22/LasRondas/main/Carnes%20y%20Parrillas.jpeg",
@@ -47,6 +47,7 @@ class MenuToolOperations:
             "caption": "Carta de Cevichería - Las Rondas",
             "rubro": "cevicheria",
         }
+
 
     async def get_menu_item(self, identifier: str | UUID, rubro: Rubro | None = None) -> MenuItemResult:
 
