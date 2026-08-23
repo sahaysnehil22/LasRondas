@@ -92,6 +92,8 @@ class ConversationOrchestrator:
         self._menu_operations = menu_operations
         self._sessions = sessions
         self._max_tool_rounds = max_tool_rounds
+
+
         self._max_history_messages = max_history_messages
         self._cart_service = cart_service
         self._order_service = order_service

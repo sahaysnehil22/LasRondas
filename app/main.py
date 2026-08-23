@@ -193,7 +193,8 @@ async def lifespan(app: FastAPI):
             tools=create_phase4_tool_registry(menu_operations, delivery_operations),
             menu_operations=menu_operations,
             sessions=repository,
-            max_tool_rounds=settings.max_tool_rounds,
+            max_tool_rounds=max(settings.max_tool_rounds, 8),
+
             max_history_messages=settings.max_conversation_history_messages,
             cart_service=cart_service,
             order_service=order_service,
