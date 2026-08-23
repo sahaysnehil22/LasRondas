@@ -22,7 +22,8 @@ class Settings(BaseSettings):
     groq_model: str = "llama-3.3-70b-versatile"
     groq_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
 
-    max_tool_rounds: int = Field(default=4, ge=1, le=10)
+    max_tool_rounds: int = Field(default=8, ge=1, le=15)
+
     max_conversation_history_messages: int = Field(default=12, ge=2, le=50)
     max_cart_item_quantity: int = Field(default=20, ge=1, le=100)
     meta_verify_token: SecretStr | None = None
