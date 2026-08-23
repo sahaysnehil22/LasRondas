@@ -44,11 +44,12 @@ class CartResult(BaseModel):
 class CartAddItemInput(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-
-    menu_item_id: UUID
-    quantity: int = Field(ge=1)
+    menu_item_id: UUID | None = Field(default=None, description="UUID of the menu item to add.")
+    item_name: str | None = Field(default=None, description="Name of the menu item to add (e.g. Titanic Cevichero).")
+    quantity: int = Field(default=1, ge=1)
     selected_option_ids: list[UUID] = Field(default_factory=list)
     fulfillment_type: FulfillmentType = FulfillmentType.PICKUP
+
 
 
 class CartQuantityInput(BaseModel):

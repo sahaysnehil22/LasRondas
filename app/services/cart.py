@@ -60,10 +60,25 @@ class CartService:
 
     async def add_item(self, *, customer_id: UUID, request: CartAddItemInput) -> CartResult:
         self._validate_quantity(request.quantity)
-        try:
-            item = await self._menu.get_menu_item(request.menu_item_id)
-        except MenuItemNotFoundError as exc:
-            raise CartError("item_not_found", "The menu item was not found.") from exc
+        item = None
+        if request.menu_item_id is not None:
+            try:
+                item = await self._menu.get_menu_item(request.menu_item_id)
+            except MenuItemNotFoundError:
+                item = None
+
+        if item is None and request.item_name and request.item_name.strip():
+            try:
+                item = await self._menu.get_menu_item(request.item_name.strip())
+            except MenuItemNotFoundError:
+                items = await self._menu.search_menu(request.item_name.strip())
+                if items:
+                    item = items[0]
+
+
+        if item is None:
+            raise CartError("item_not_found", "The menu item was not found.")
+
         if not item.orderable:
             raise CartError("item_unavailable", "The menu item is not currently available.")
         try:

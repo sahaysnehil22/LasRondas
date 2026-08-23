@@ -236,6 +236,8 @@ class ConversationOrchestrator:
                     logger.warning("repeated_tool_call_loop_detected", tool_name=call.name)
                     if turn.content and turn.content.strip():
                         return turn.content.strip()
+                    return MAX_ROUNDS_FALLBACK
+
                 recent_signatures.append(signature)
                 if not result.ok and signature in repeated_failures:
                     return MAX_ROUNDS_FALLBACK
