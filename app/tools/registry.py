@@ -116,17 +116,26 @@ class ToolRegistry:
         for item in definitions:
             item_copy = json.loads(json.dumps(item))
             params = item_copy.get("function", {}).get("parameters", {})
+            props = params.get("properties", {})
+            for prop_name, prop_val in list(props.items()):
+                if isinstance(prop_val, dict):
+                    if "$ref" in prop_val or any("$ref" in str(v) for v in prop_val.values()):
+                        props[prop_name] = {
+                            "type": ["string", "null"],
+                            "default": None,
+                            "description": f"{prop_name} parameter",
+                        }
+                    elif "anyOf" in prop_val:
+                        prop_val.clear()
+                        prop_val["type"] = ["string", "null"]
+                        prop_val["default"] = None
+                        if prop_name == "rubro":
+                            prop_val["description"] = "Section of the menu (cevicheria or carnes)."
             if "$defs" in params:
                 del params["$defs"]
-            for prop_name, prop_val in params.get("properties", {}).items():
-                if "anyOf" in prop_val:
-                    prop_val.clear()
-                    prop_val["type"] = ["string", "null"]
-                    prop_val["default"] = None
-                    if prop_name == "rubro":
-                        prop_val["description"] = "Section of the menu (cevicheria or carnes)."
             sanitized.append(item_copy)
         return sanitized
+
 
 
     async def execute(self, name: str, raw_arguments: str | dict[str, Any]) -> ToolExecutionResult:
