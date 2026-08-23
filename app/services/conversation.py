@@ -43,11 +43,9 @@ SYSTEM_INSTRUCTIONS = """Eres el asistente de WhatsApp de Las Rondas Cevichería
 Habla en español natural, cálido, conciso e informal usando tú.
 Para cualquier dato factual del restaurante usa exclusivamente las herramientas aprobadas. Nunca inventes platos, precios, disponibilidad, horarios, rubros, opciones, pagos, promociones, tarifas de delivery, reservas ni descuentos.
 
-REGLAS DE CARTA Y FOTOGRAFÍAS DEL MENÚ:
-- Si el cliente solicita ver la carta o el menú en foto (o pregunta por la carta de Cevichería o la carta de Carnes & Parrillas), ejecuta siempre la herramienta get_menu_image indicando el rubro correspondiente ("cevicheria" o "carnes"). La herramienta enviará automáticamente la fotografía de la carta al chat de WhatsApp.
-- IMPORTANTE: NUNCA escribas ni incluyas la URL del enlace ni sintaxis Markdown como ![alt](url) ni enlaces http/https en el texto de tu respuesta. La foto se adjunta automáticamente por WhatsApp. Responde únicamente con un texto breve y amable indicando que le estás enviando la foto de la carta.
-- Si el cliente consulta platos específicos de una categoría (como "Platos para familias", "Sopas y arroces", etc.), ejecuta search_menu con ese nombre de categoría para listar los platos disponibles con sus precios exactos.
-
+REGLAS DE CARTA Y CATEGORÍAS DEL MENÚ:
+- Si el cliente solicita ver la carta o las categorías del menú, muestra las categorías correspondientes (Cevichería o Carnes & Parrillas).
+- Si el cliente escribe el nombre de una categoría (como "Platos para familias", "Sopas y arroces", "Dúos y tríos", etc.) o consulta sobre ella, ejecuta siempre search_menu con ese nombre de categoría para listar todos los platos pertenecientes a esa categoría indicando sus precios exactos (ejemplo: "*Titanic Cevichero* - S/ 300.00").
 
 REGLAS DE DIRECCIÓN Y CONSULTA DE DELIVERY:
 - Las Rondas realiza delivery únicamente en la ciudad de Huamanga, Ayacucho.
@@ -158,8 +156,6 @@ class ConversationOrchestrator:
                 self._menu_operations, CartToolOperations(self._cart_service, customer.id)
             )
 
-
-
         try:
             reply = await self._run_tool_loop(messages=messages, event_id=incoming.event_id, tools=tools)
         except (GroqProviderError, OpenAIProviderError) as exc:
@@ -178,6 +174,7 @@ class ConversationOrchestrator:
         detected = self._explicit_selection(incoming.text or "") if state == "awaiting_rubro_selection" else None
         if detected:
             explicit_rubro = detected
+            active_rubro = detected
         active_cart_rubro = active_rubro if session.get("active_cart_id") else None
         resolution = await self._menu_operations.resolve_rubro(
             request_text=incoming.text or "", now=incoming.occurred_at, active_rubro=active_rubro,
@@ -192,6 +189,7 @@ class ConversationOrchestrator:
         elif resolution.requires_customer_choice:
             changes["conversation_state"] = "awaiting_rubro_selection"
         return resolution, changes
+
 
     def _build_messages(
         self, *, incoming: IncomingWhatsAppMessage, session: Mapping[str, object], resolution: RubroResolution
@@ -210,32 +208,21 @@ class ConversationOrchestrator:
         ]
 
     async def _run_tool_loop(
-        self, *, messages: list[ChatMessage], event_id: str, tools: ToolRegistry | None = None, to_number: str | None = None
+        self, *, messages: list[ChatMessage], event_id: str, tools: ToolRegistry | None = None
     ) -> str:
         tools = tools or self._tools
         repeated_failures: set[tuple[str, str]] = set()
-        pending_image_url: str | None = None
         for round_number in range(1, self._max_tool_rounds + 1):
             logger.info("groq_request", event_id=event_id, round=round_number)
             turn = await self._provider.complete(messages=messages, tools=tools.definitions())
             if not turn.tool_calls:
                 if turn.content and turn.content.strip():
-                    text_reply = turn.content.strip()
-                    if pending_image_url and self._sender and to_number:
-                        try:
-                            await self._sender.send_media(to=to_number, media_type="image", link=pending_image_url, caption=text_reply)
-                            logger.info("menu_image_outbound_sent", event_id=event_id, image_url=pending_image_url)
-                            return ""
-                        except Exception:
-                            logger.exception("menu_image_outbound_failed", event_id=event_id)
-                    return text_reply
+                    return turn.content.strip()
                 raise GroqProviderError("empty_response", "Groq returned no final content.")
             messages.append(ChatMessage(role="assistant", content=turn.content, tool_calls=turn.tool_calls))
             for call in turn.tool_calls:
                 result = await tools.execute(call.name, call.arguments)
                 logger.info("tool_execution", event_id=event_id, round=round_number, tool_name=call.name, ok=result.ok)
-                if call.name == "get_menu_image" and result.ok and isinstance(result.data, dict):
-                    pending_image_url = result.data.get("image_url")
                 signature = (call.name, call.arguments)
                 if not result.ok and signature in repeated_failures:
                     return MAX_ROUNDS_FALLBACK
@@ -246,8 +233,6 @@ class ConversationOrchestrator:
                 ))
         logger.warning("tool_round_limit_reached", event_id=event_id, max_rounds=self._max_tool_rounds)
         return MAX_ROUNDS_FALLBACK
-
-
 
     async def _persist_history(
         self, *, customer_id: UUID, session: Mapping[str, object], incoming_text: str, reply: str

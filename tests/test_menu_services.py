@@ -36,17 +36,8 @@ async def test_category_name_search(service: MenuService) -> None:
     assert any(item.name == "Titanic Cevichero" for item in results)
 
 
-@pytest.mark.asyncio
-async def test_get_menu_image_tool(service: MenuService, repository: InMemoryMenuRepository) -> None:
-    from app.services.business_hours import BusinessHoursService
-    from app.services.rubro_resolution import RubroResolver
-    from app.tools.menu import MenuToolOperations
-    
-    ops = MenuToolOperations(service, BusinessHoursService(), RubroResolver())
-    cevi = await ops.get_menu_image(Rubro.CEVICHERIA)
-    carnes = await ops.get_menu_image(Rubro.CARNES)
-    assert "Ceviche.jpeg" in cevi["image_url"]
-    assert "Carnes_y_Parrillas.jpeg" in carnes["image_url"]
+
+
 
 
 

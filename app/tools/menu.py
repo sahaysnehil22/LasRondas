@@ -35,21 +35,6 @@ class MenuToolOperations:
     async def search_menu(self, query: str, rubro: Rubro | None = None) -> list[MenuItemResult]:
         return await self._menu.search_menu(query, rubro)
 
-    async def get_menu_image(self, rubro: Rubro | None = None) -> dict[str, str]:
-        if rubro == Rubro.CARNES:
-            return {
-                "image_url": "https://iysmjnaiswfmnwtoqfgm.supabase.co/storage/v1/object/public/menu-photos/Carnes_y_Parrillas.jpeg",
-                "caption": "Carta de Carnes & Parrillas - Las Rondas",
-                "rubro": "carnes",
-            }
-        return {
-            "image_url": "https://iysmjnaiswfmnwtoqfgm.supabase.co/storage/v1/object/public/menu-photos/Ceviche.jpeg",
-            "caption": "Carta de Cevichería - Las Rondas",
-            "rubro": "cevicheria",
-        }
-
-
-
     async def get_menu_item(self, identifier: str | UUID, rubro: Rubro | None = None) -> MenuItemResult:
 
         return await self._menu.get_menu_item(identifier, rubro)
