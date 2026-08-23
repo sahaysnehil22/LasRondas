@@ -165,31 +165,38 @@ class SupabaseCartRepository(CartRepository):
         if existing:
             return existing
         def insert() -> CartResult:
-            row = self._client.table("carts").insert({"customer_id": str(customer_id), "rubro": rubro.value,
-                "fulfillment_type": fulfillment_type.value, "status": "active"}).execute().data[0]
+            res = self._client.table("carts").insert({"customer_id": str(customer_id), "rubro": rubro.value,
+                "fulfillment_type": fulfillment_type.value, "status": "active"}).execute()
+            data = res.data if res is not None and hasattr(res, "data") else None
+            row = data[0] if data and isinstance(data, list) and len(data) > 0 else {}
             return self._cart({**row, "cart_items": []})
         return await asyncio.to_thread(insert)
 
     async def add_item(self, *, cart_id: UUID, menu_item_id: UUID, item_name: str, quantity: int,
                        selected_options: list[SelectedOptionSnapshot], unit_price_snapshot: Decimal, subtotal: Decimal) -> CartItemResult:
         def insert() -> CartItemResult:
-            row = self._client.table("cart_items").insert({"cart_id": str(cart_id), "menu_item_id": str(menu_item_id),
+            res = self._client.table("cart_items").insert({"cart_id": str(cart_id), "menu_item_id": str(menu_item_id),
                 "item_name": item_name, "quantity": quantity, "selected_options": [option.model_dump(mode="json") for option in selected_options],
-                "unit_price_snapshot": str(unit_price_snapshot), "subtotal": str(subtotal)}).execute().data[0]
+                "unit_price_snapshot": str(unit_price_snapshot), "subtotal": str(subtotal)}).execute()
+            data = res.data if res is not None and hasattr(res, "data") else None
+            row = data[0] if data and isinstance(data, list) and len(data) > 0 else {}
             return self._item(row)
         return await asyncio.to_thread(insert)
 
     async def update_item_quantity(self, *, cart_id: UUID, cart_item_id: UUID, quantity: int, subtotal: Decimal) -> CartItemResult | None:
         def update() -> CartItemResult | None:
-            row = self._client.table("cart_items").update({"quantity": quantity, "subtotal": str(subtotal)}).eq("id", str(cart_item_id)).eq("cart_id", str(cart_id)).execute().data
-            return self._item(row[0]) if row else None
+            res = self._client.table("cart_items").update({"quantity": quantity, "subtotal": str(subtotal)}).eq("id", str(cart_item_id)).eq("cart_id", str(cart_id)).execute()
+            data = res.data if res is not None and hasattr(res, "data") else None
+            return self._item(data[0]) if data and isinstance(data, list) and len(data) > 0 else None
         return await asyncio.to_thread(update)
 
     async def remove_item(self, *, cart_id: UUID, cart_item_id: UUID) -> bool:
         def delete() -> bool:
-            result = self._client.table("cart_items").delete().eq("id", str(cart_item_id)).eq("cart_id", str(cart_id)).execute()
-            return bool(result.data)
+            res = self._client.table("cart_items").delete().eq("id", str(cart_item_id)).eq("cart_id", str(cart_id)).execute()
+            data = res.data if res is not None and hasattr(res, "data") else None
+            return bool(data)
         return await asyncio.to_thread(delete)
+
 
     async def clear_cart(self, *, cart_id: UUID) -> None:
         await asyncio.to_thread(lambda: self._client.table("cart_items").delete().eq("cart_id", str(cart_id)).execute())

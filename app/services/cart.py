@@ -84,8 +84,7 @@ class CartService:
                 await self._carts.update_cart_context(cart_id=cart.id, rubro=item.rubro,
                                                       fulfillment_type=request.fulfillment_type)
                 cart = cart.model_copy(update={"rubro": item.rubro, "fulfillment_type": request.fulfillment_type})
-            elif cart.items and cart.fulfillment_type is not request.fulfillment_type:
-                raise CartError("fulfillment_locked", "The active cart already uses a different fulfillment type.")
+
         else:
             cart = await self._carts.create_active_cart(
                 customer_id=customer_id, rubro=item.rubro, fulfillment_type=request.fulfillment_type
