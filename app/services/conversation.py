@@ -46,6 +46,8 @@ Para cualquier dato factual del restaurante usa exclusivamente las herramientas 
 REGLAS DE CARTA Y CATEGORÍAS DEL MENÚ:
 - Si el cliente solicita ver la carta o las categorías del menú, muestra las categorías correspondientes (Cevichería o Carnes & Parrillas).
 - Si el cliente escribe el nombre de una categoría (como "Platos para familias", "Sopas y arroces", "Dúos y tríos", etc.) o consulta sobre ella, ejecuta siempre search_menu con ese nombre de categoría para listar todos los platos pertenecientes a esa categoría indicando sus precios exactos (ejemplo: "*Titanic Cevichero* - S/ 300.00").
+- PARA AGREGAR PLATOS AL CARRITO: Ejecuta search_menu con el nombre del plato solicitado (ejemplo: "Titanic Cevichero") para obtener su id (UUID), y luego ejecuta inmediatamente add_to_cart con ese menu_item_id. NUNCA ejecutes get_cart de forma repetida.
+
 
 REGLAS DE DIRECCIÓN Y CONSULTA DE DELIVERY:
 - Las Rondas realiza delivery únicamente en la ciudad de Huamanga, Ayacucho.
@@ -214,6 +216,7 @@ class ConversationOrchestrator:
     ) -> str:
         tools = tools or self._tools
         repeated_failures: set[tuple[str, str]] = set()
+        recent_signatures: list[tuple[str, str]] = []
         for round_number in range(1, self._max_tool_rounds + 1):
             logger.info("groq_request", event_id=event_id, round=round_number)
             turn = await self._provider.complete(messages=messages, tools=tools.definitions())
@@ -225,7 +228,13 @@ class ConversationOrchestrator:
             for call in turn.tool_calls:
                 result = await tools.execute(call.name, call.arguments)
                 logger.info("tool_execution", event_id=event_id, round=round_number, tool_name=call.name, ok=result.ok)
-                signature = (call.name, call.arguments)
+                sig_args = json.dumps(call.arguments, sort_keys=True) if isinstance(call.arguments, dict) else str(call.arguments)
+                signature = (call.name, sig_args)
+                if recent_signatures.count(signature) >= 2:
+                    logger.warning("repeated_tool_call_loop_detected", tool_name=call.name)
+                    if turn.content and turn.content.strip():
+                        return turn.content.strip()
+                recent_signatures.append(signature)
                 if not result.ok and signature in repeated_failures:
                     return MAX_ROUNDS_FALLBACK
                 if not result.ok:
@@ -235,6 +244,7 @@ class ConversationOrchestrator:
                 ))
         logger.warning("tool_round_limit_reached", event_id=event_id, max_rounds=self._max_tool_rounds)
         return MAX_ROUNDS_FALLBACK
+
 
     async def _persist_history(
         self, *, customer_id: UUID, session: Mapping[str, object], incoming_text: str, reply: str
