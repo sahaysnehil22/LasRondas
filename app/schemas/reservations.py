@@ -34,7 +34,8 @@ class ReservationResult(BaseModel):
 
 
 class CreateReservationInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     customer_name: str = Field(min_length=1, max_length=120)
     customer_phone: str | None = Field(default=None, max_length=30)
@@ -48,12 +49,14 @@ class CreateReservationInput(BaseModel):
 
 
 class ReservationStatusInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     reservation_id: UUID | None = None
 
 
 class ReservationChangeInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     reservation_id: UUID | None = None
     reservation_date: str | None = Field(default=None, max_length=10)
     reservation_time: str | None = Field(default=None, max_length=8)
@@ -63,13 +66,15 @@ class ReservationChangeInput(BaseModel):
 
 
 class ReservationCancelInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     reservation_id: UUID | None = None
     reason: str | None = Field(default=None, max_length=500)
 
 
 class StaffReservationReviewInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     reservation_id: UUID
     reviewed_by: str = "staff"
     rejection_reason: str | None = Field(default=None, max_length=500)

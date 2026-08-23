@@ -17,11 +17,13 @@ class OperationalStatusResult(BaseModel):
 
 
 class OperationalStatusInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
 
 class StaffAssistanceInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     reason: str = Field(min_length=1, max_length=500)
     order_id: UUID | None = None
@@ -54,14 +56,16 @@ class EscalationResult(BaseModel):
 
 
 class StaffItemAvailabilityInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     item_id: UUID
     available: bool
 
 
 class StaffBusyModeInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     busy_mode: bool
     estimated_delay_minutes: int = Field(default=60, ge=0)

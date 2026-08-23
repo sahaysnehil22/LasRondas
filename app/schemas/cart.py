@@ -42,7 +42,8 @@ class CartResult(BaseModel):
 
 
 class CartAddItemInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     menu_item_id: UUID
     quantity: int = Field(ge=1)
@@ -51,20 +52,23 @@ class CartAddItemInput(BaseModel):
 
 
 class CartQuantityInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     cart_item_id: UUID
     quantity: int = Field(ge=1)
 
 
 class CartFulfillmentInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     fulfillment_type: FulfillmentType = FulfillmentType.PICKUP
 
 
 class CartItemMutationInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     cart_item_id: UUID
 

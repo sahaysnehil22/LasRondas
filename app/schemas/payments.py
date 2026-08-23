@@ -30,7 +30,8 @@ class PaymentResult(BaseModel):
 
 
 class PaymentInstructionsInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     payment_method: PaymentMethod | None = None
 
 
@@ -45,7 +46,8 @@ class PaymentInstructionsResult(BaseModel):
 
 
 class PaymentProofInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     order_id: UUID | None = None
     payment_method: PaymentMethod | None = None
     payment_reference: str | None = Field(default=None, max_length=200)
@@ -61,7 +63,8 @@ class PaymentProofResult(BaseModel):
 
 
 class PaymentStatusInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     order_id: UUID | None = None
 
 
@@ -79,7 +82,8 @@ class CustomerPaymentStatusResult(BaseModel):
 
 
 class StaffReviewInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     payment_id: UUID
     reviewed_by: str = "staff"
     rejection_reason: str | None = Field(default=None, max_length=500)

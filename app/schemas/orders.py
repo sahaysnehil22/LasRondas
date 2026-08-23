@@ -9,7 +9,8 @@ from app.schemas.cart import SelectedOptionSnapshot
 
 
 class CheckoutRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
 
     customer_name: str = Field(min_length=1, max_length=120)
     customer_phone: str = Field(min_length=6, max_length=30)
@@ -67,7 +68,8 @@ class OrderResult(BaseModel):
 
 
 class OrderStatusInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
+
     order_id: UUID | None = None
 
 
