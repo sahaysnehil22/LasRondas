@@ -209,7 +209,21 @@ def test_health_readiness_dev_vs_prod(monkeypatch) -> None:
         assert res_dev.status_code == status.HTTP_200_OK
         assert res_dev.json()["readiness"] == "ready"
 
-    settings_prod_unconfig = Settings(app_env="production")
+    settings_prod_unconfig = Settings(
+        app_env="production",
+        groq_api_key=None,
+        meta_verify_token=None,
+        meta_app_secret=None,
+        meta_phone_number_id=None,
+        meta_access_token=None,
+        supabase_url=None,
+        supabase_service_role_key=None,
+        STAFF_WHATSAPP_RECIPIENT=None,
+        WHATSAPP_ADMIN_RECIPIENT=None,
+    )
+
+
+
     monkeypatch.setattr("app.api.health.get_settings", lambda: settings_prod_unconfig)
     app_prod_unconfig = create_app()
     with TestClient(app_prod_unconfig) as client_prod:

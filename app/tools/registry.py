@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.models.domain import Rubro
 from app.schemas.cart import (
@@ -53,7 +53,22 @@ class EmptyInput(StrictToolInput):
 
 
 class RubroInput(StrictToolInput):
-    rubro: Rubro | None = None
+    rubro: Any | None = None
+
+    @field_validator("rubro", mode="before")
+    @classmethod
+    def _coerce_rubro(cls, value: Any) -> Rubro | None:
+        if value is None:
+            return None
+        val_str = str(value).lower().strip()
+        if "ceviche" in val_str or "marino" in val_str:
+            return Rubro.CEVICHERIA
+        if "carne" in val_str or "parrilla" in val_str:
+            return Rubro.CARNES
+        try:
+            return Rubro(val_str)
+        except ValueError:
+            return None
 
 
 class SearchMenuInput(RubroInput):
@@ -88,11 +103,31 @@ class ToolRegistry:
         self._tools[name] = (input_model, description, handler)
 
     def definitions(self) -> list[dict[str, Any]]:
-        return [
+        raw_defs = [
             {"type": "function", "function": {"name": name, "description": description,
              "parameters": input_model.model_json_schema()}}
             for name, (input_model, description, _) in self._tools.items()
         ]
+        return self._sanitize_schemas(raw_defs)
+
+    @staticmethod
+    def _sanitize_schemas(definitions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        sanitized = []
+        for item in definitions:
+            item_copy = json.loads(json.dumps(item))
+            params = item_copy.get("function", {}).get("parameters", {})
+            if "$defs" in params:
+                del params["$defs"]
+            for prop_name, prop_val in params.get("properties", {}).items():
+                if "anyOf" in prop_val:
+                    prop_val.clear()
+                    prop_val["type"] = ["string", "null"]
+                    prop_val["default"] = None
+                    if prop_name == "rubro":
+                        prop_val["description"] = "Section of the menu (cevicheria or carnes)."
+            sanitized.append(item_copy)
+        return sanitized
+
 
     async def execute(self, name: str, raw_arguments: str | dict[str, Any]) -> ToolExecutionResult:
         registered = self._tools.get(name)
