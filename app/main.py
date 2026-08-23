@@ -47,6 +47,7 @@ from app.services.feedback import FeedbackService
 from app.services.groq import GroqHttpClient
 from app.services.jobs import InMemoryBackgroundJobQueue
 from app.services.menu import MenuService
+from app.services.openai import OpenAIHttpClient
 from app.services.operational import OperationalService
 from app.services.orders import OrderService
 from app.services.payments import PaymentService
@@ -166,17 +167,33 @@ async def lifespan(app: FastAPI):
         reporting_service=reporting_service,
         sender=sender,
     )
-
     conversation = None
     promotion_service = PromotionService()
-    if settings.groq_api_key:
-        provider = GroqHttpClient(
-            api_key=settings.groq_api_key.get_secret_value(), model=settings.groq_model,
-            timeout_seconds=settings.groq_timeout_seconds, http_client=http_client,
+
+
+    provider = None
+    if settings.openai_api_key:
+        provider = OpenAIHttpClient(
+            api_key=settings.openai_api_key.get_secret_value(),
+            model=settings.openai_model,
+            timeout_seconds=settings.groq_timeout_seconds,
+            http_client=http_client,
         )
+    elif settings.groq_api_key:
+        provider = GroqHttpClient(
+            api_key=settings.groq_api_key.get_secret_value(),
+            model=settings.groq_model,
+            timeout_seconds=settings.groq_timeout_seconds,
+            http_client=http_client,
+        )
+
+    if provider is not None:
         conversation = ConversationOrchestrator(
-            provider=provider, tools=create_phase4_tool_registry(menu_operations, delivery_operations), menu_operations=menu_operations,
-            sessions=repository, max_tool_rounds=settings.max_tool_rounds,
+            provider=provider,
+            tools=create_phase4_tool_registry(menu_operations, delivery_operations),
+            menu_operations=menu_operations,
+            sessions=repository,
+            max_tool_rounds=settings.max_tool_rounds,
             max_history_messages=settings.max_conversation_history_messages,
             cart_service=cart_service,
             order_service=order_service,
@@ -184,6 +201,7 @@ async def lifespan(app: FastAPI):
             reservation_service=reservation_service,
             operational_service=operational_service,
         )
+
 
     app.state.whatsapp_repository = repository
     app.state.menu_operations = menu_operations

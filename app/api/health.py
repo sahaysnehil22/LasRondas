@@ -10,13 +10,19 @@ router = APIRouter(tags=["system"])
 async def health() -> HealthResponse:
     settings = get_settings()
     supabase_ok = bool(settings.supabase_url and settings.supabase_service_role_key)
+
     meta_ok = bool(settings.meta_access_token and settings.meta_phone_number_id)
+
     deps = {
+
+
         "supabase": "configured" if supabase_ok else "unconfigured_local_fallback",
+        "openai_api": "configured" if settings.openai_api_key else "unconfigured",
         "groq_api": "configured" if settings.groq_api_key else "unconfigured",
         "meta_whatsapp": "configured" if meta_ok else "unconfigured",
         "google_sheets_reporting": "configured" if settings.google_sheets_spreadsheet_id else "unconfigured_optional",
     }
+
     # In production/staging, require core dependencies.
     if settings.app_env in {"production", "staging"}:
         ready = supabase_ok and meta_ok
