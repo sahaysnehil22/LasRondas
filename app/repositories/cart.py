@@ -154,9 +154,11 @@ class SupabaseCartRepository(CartRepository):
                 request = request.eq("customer_id", str(customer_id))
             if active_only:
                 request = request.eq("status", "active")
-            row = request.maybe_single().execute().data
+            res = request.maybe_single().execute()
+            row = res.data if res is not None and hasattr(res, "data") else None
             return self._cart(row) if row else None
         return await asyncio.to_thread(query)
+
 
     async def create_active_cart(self, *, customer_id: UUID, rubro: Rubro, fulfillment_type: FulfillmentType) -> CartResult:
         existing = await self.get_active_cart(customer_id=customer_id)

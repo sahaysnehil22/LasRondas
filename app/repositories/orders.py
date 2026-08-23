@@ -70,58 +70,58 @@ class SupabaseOrderRepository(OrderRepository):
 
     async def get_by_idempotency(self, *, customer_id: UUID, idempotency_key: str) -> OrderResult | None:
         def query() -> OrderResult | None:
-            raw = (
+            res = (
                 self._client.table("orders")
                 .select("*")
                 .eq("customer_id", str(customer_id))
                 .eq("idempotency_key", idempotency_key)
                 .maybe_single()
                 .execute()
-                .data
             )
+            raw = res.data if res is not None and hasattr(res, "data") else None
             return self._hydrate(raw) if raw else None
         return await asyncio.to_thread(query)
 
     async def get(self, *, order_id: UUID, customer_id: UUID) -> OrderResult | None:
         def query() -> OrderResult | None:
-            raw = (
+            res = (
                 self._client.table("orders")
                 .select("*")
                 .eq("id", str(order_id))
                 .eq("customer_id", str(customer_id))
                 .maybe_single()
                 .execute()
-                .data
             )
+            raw = res.data if res is not None and hasattr(res, "data") else None
             return self._hydrate(raw) if raw else None
         return await asyncio.to_thread(query)
 
     async def latest(self, *, customer_id: UUID) -> OrderResult | None:
         def query() -> OrderResult | None:
-            raw = (
+            res = (
                 self._client.table("orders")
                 .select("*")
                 .eq("customer_id", str(customer_id))
                 .order("created_at", desc=True)
                 .limit(1)
                 .execute()
-                .data
             )
-            return self._hydrate(raw[0]) if raw else None
+            raw = res.data if res is not None and hasattr(res, "data") else None
+            return self._hydrate(raw[0]) if raw and isinstance(raw, list) and len(raw) > 0 else None
         return await asyncio.to_thread(query)
 
     async def create(self, order: OrderResult) -> OrderResult:
         def query() -> OrderResult:
             # Check idempotency first
-            existing = (
+            res = (
                 self._client.table("orders")
                 .select("*")
                 .eq("customer_id", str(order.customer_id))
                 .eq("idempotency_key", order.idempotency_key)
                 .maybe_single()
                 .execute()
-                .data
             )
+            existing = res.data if res is not None and hasattr(res, "data") else None
             if existing:
                 return self._hydrate(existing)
 
