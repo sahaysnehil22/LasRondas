@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -11,15 +11,15 @@ from app.schemas.cart import SelectedOptionSnapshot
 class CheckoutRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-
-    customer_name: str = Field(min_length=1, max_length=120)
-    customer_phone: str = Field(min_length=6, max_length=30)
-    fulfillment_type: FulfillmentType
+    customer_name: str | None = Field(default=None, max_length=120)
+    customer_phone: str | None = Field(default=None, max_length=30)
+    fulfillment_type: FulfillmentType = FulfillmentType.PICKUP
     payment_method: PaymentMethod = PaymentMethod.YAPE
     delivery_address: str | None = Field(default=None, max_length=300)
     delivery_reference: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=500)
-    idempotency_key: str = Field(min_length=8, max_length=120)
+    idempotency_key: str = Field(default_factory=lambda: f"chk_{uuid4().hex[:12]}", max_length=120)
+
 
     @field_validator("fulfillment_type")
     @classmethod
