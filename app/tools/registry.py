@@ -165,7 +165,9 @@ def create_phase4_tool_registry(operations: MenuToolOperations, delivery: Delive
     registry.register("get_business_status", "Get backend-calculated business status.", EmptyInput, lambda _: _value(operations.get_business_status()))
     registry.register("get_available_rubros", "Get rubros currently open.", EmptyInput, lambda _: _value(operations.get_available_rubros()))
     registry.register("get_menu_categories", "List menu categories.", RubroInput, lambda value: operations.get_menu_categories(value.rubro))
+    registry.register("get_menu_image", "Get the official menu image URL and caption for Cevichería or Carnes & Parrillas.", RubroInput, lambda value: operations.get_menu_image(value.rubro))
     registry.register("search_menu", "Search the configured digital menu.", SearchMenuInput, lambda value: operations.search_menu(value.query, value.rubro))
+
     registry.register("get_menu_item", "Get one menu item by exact name or ID.", MenuItemInput, lambda value: operations.get_menu_item(value.identifier, value.rubro))
     registry.register("get_item_options", "Get valid options for a selected menu item.", ItemIdInput, lambda value: operations.get_item_options(value.item_id))
     registry.register("check_item_availability", "Check if a menu item is orderable.", ItemIdInput, lambda value: operations.check_item_availability(value.item_id))

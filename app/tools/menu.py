@@ -35,7 +35,21 @@ class MenuToolOperations:
     async def search_menu(self, query: str, rubro: Rubro | None = None) -> list[MenuItemResult]:
         return await self._menu.search_menu(query, rubro)
 
+    def get_menu_image(self, rubro: Rubro | None = None) -> dict[str, str]:
+        if rubro == Rubro.CARNES:
+            return {
+                "image_url": "https://raw.githubusercontent.com/sahaysnehil22/LasRondas/main/Carnes%20y%20Parrillas.jpeg",
+                "caption": "Carta de Carnes & Parrillas - Las Rondas",
+                "rubro": "carnes",
+            }
+        return {
+            "image_url": "https://raw.githubusercontent.com/sahaysnehil22/LasRondas/main/Ceviche.jpeg",
+            "caption": "Carta de Cevichería - Las Rondas",
+            "rubro": "cevicheria",
+        }
+
     async def get_menu_item(self, identifier: str | UUID, rubro: Rubro | None = None) -> MenuItemResult:
+
         return await self._menu.get_menu_item(identifier, rubro)
 
     async def get_item_options(self, item_id: UUID) -> list[MenuOptionGroupResult]:

@@ -200,7 +200,9 @@ async def lifespan(app: FastAPI):
             payment_service=payment_service,
             reservation_service=reservation_service,
             operational_service=operational_service,
+            sender=sender,
         )
+
 
 
     app.state.whatsapp_repository = repository
