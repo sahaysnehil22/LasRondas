@@ -3,8 +3,10 @@ from typing import Any
 
 import structlog
 
+from app.models.domain import FulfillmentType, OrderStatus, PaymentMethod, PaymentStatus
 from app.models.whatsapp import NormalizedWebhookEvent
 from app.repositories.whatsapp import CustomerSessionRepository, WebhookEventRepository
+from app.schemas.orders import CreateOrderInput
 from app.services.conversation import ConversationOrchestrator
 from app.services.payments import PaymentError, PaymentService
 from app.services.whatsapp import WhatsAppMessageSender
@@ -104,20 +106,24 @@ class WebhookProcessor:
                             order = None
                             if match and self._order_service:
                                 order = await self._order_service.get_order_by_number(int(match.group(1)))
-                            elif self._order_service:
-                                # Get latest order for customer notification
-                                recent = await self._order_service._orders.get_by_number(order_number=1)  # Fallback query
-                                order = recent
+                            elif self._payment_service and self._order_service:
+                                pending_payments = await self._payment_service._payments.list_pending_approval()
+                                if pending_payments:
+                                    latest_payment = pending_payments[0]
+                                    order = await self._order_service._orders.get(order_id=latest_payment.order_id, customer_id=latest_payment.customer_id)
+
+                            if self._sender and order and self._order_service:
+                                await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.PAID)
+                                await self._order_service.update_status(order_id=order.id, status=OrderStatus.CONFIRMED)
+                                cust = await self._customers.get_customer(order.customer_id)
+                                cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
+                                cust_msg = (
+                                    "🎉 *¡TU PAGO HA SIDO VERIFICADO Y APROBADO!* 🍽️✨\n\n"
+                                    "Tu pedido ya se encuentra oficialmente confirmado y en preparación en nuestra cocina. ¡Muchas gracias por tu compra!"
+                                )
+                                await self._sender.send_text(to=cust_whatsapp_id, body=cust_msg)
 
                             if self._sender:
-                                if order:
-                                    cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
-                                    cust_msg = (
-                                        "🎉 *¡TU PAGO HA SIDO VERIFICADO Y APROBADO!* 🍽️✨\n\n"
-                                        "Tu pedido ya se encuentra oficialmente confirmado y en preparación en nuestra cocina. ¡Muchas gracias por tu compra!"
-                                    )
-                                    await self._sender.send_text(to=cust_target, body=cust_msg)
-
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
                                     body="✅ *COMPROBANTE APROBADO*. Se notificó al cliente y el pedido se envió a cocina."
@@ -131,23 +137,28 @@ class WebhookProcessor:
                             order = None
                             if match and self._order_service:
                                 order = await self._order_service.get_order_by_number(int(match.group(1)))
+                            elif self._payment_service and self._order_service:
+                                pending_payments = await self._payment_service._payments.list_pending_approval()
+                                if pending_payments:
+                                    latest_payment = pending_payments[0]
+                                    order = await self._order_service._orders.get(order_id=latest_payment.order_id, customer_id=latest_payment.customer_id)
+
+                            if self._sender and order:
+                                cust = await self._customers.get_customer(order.customer_id)
+                                cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
+                                cust_msg = (
+                                    "⚠️ *NO PUDIMOS VERIFICAR TU COMPROBANTE DE PAGO*\n\n"
+                                    "Por favor reenvía una foto o captura clara de tu comprobante de Yape por aquí para poder procesar tu pedido. 📲"
+                                )
+                                await self._sender.send_text(to=cust_whatsapp_id, body=cust_msg)
 
                             if self._sender:
-                                if order:
-                                    cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
-                                    cust_msg = (
-                                        "⚠️ *NO PUDIMOS VERIFICAR TU COMPROBANTE DE PAGO*\n\n"
-                                        "Por favor reenvía una foto o captura clara de tu comprobante de Yape por aquí para poder procesar tu pedido. 📲"
-                                    )
-                                    await self._sender.send_text(to=cust_target, body=cust_msg)
-
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
                                     body="❌ *COMPROBANTE RECHAZADO*. Se notificó al cliente para reenviar el comprobante."
                                 )
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
-
 
                         # Default staff panel guide for any other staff message (NEVER customer greetings)
                         if self._sender:
@@ -162,8 +173,6 @@ class WebhookProcessor:
                             await self._sender.send_text(to=incoming.whatsapp_id, body=menu_msg)
                         await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                         return True
-
-
 
 
                 customer = await self._customers.upsert_customer(
@@ -215,7 +224,6 @@ class WebhookProcessor:
                         except Exception as exc:  # noqa: BLE001
                             logger.debug("caption_conversation_bypass", error=str(exc))
 
-
                     try:
                         proof_res = await self._payment_service.submit_payment_proof(
                             customer_id=customer.id,
@@ -224,8 +232,26 @@ class WebhookProcessor:
                         )
                         reply = proof_res.message
                     except PaymentError as exc:
-                        if exc.code == "no_order":
-                            reply = "¡Comprobante recibido! 📸 Para guardar tu pedido y notificar al restaurante, por favor responde únicamente con *Sí, confirmo*. 🍽️✨"
+                        if exc.code == "no_order" and self._order_service:
+                            # Auto-create order from active cart if user sent image directly without typing "Sí, confirmo"
+                            try:
+                                create_req = CreateOrderInput(
+                                    fulfillment_type=FulfillmentType.DELIVERY,
+                                    payment_method=PaymentMethod.YAPE,
+                                    customer_name=customer.customer_name or "Cliente",
+                                    customer_phone=incoming.whatsapp_id,
+                                    idempotency_key=f"auto_img_{customer.id.hex[:8]}",
+                                    confirmed=True,
+                                )
+                                await self._order_service.create_order(customer_id=customer.id, request=create_req)
+                                proof_res = await self._payment_service.submit_payment_proof(
+                                    customer_id=customer.id,
+                                    proof_media_id=incoming.media.media_id,
+                                    proof_media_path=f"whatsapp_media/{incoming.media.media_id}",
+                                )
+                                reply = proof_res.message
+                            except Exception:  # noqa: BLE001
+                                reply = "¡Comprobante recibido! 📸 Para guardar tu pedido y notificar al restaurante, por favor responde únicamente con *Sí, confirmo*. 🍽️✨"
                         else:
                             reply = f"No pudimos registrar tu comprobante: {exc.message}"
                     except Exception:  # noqa: BLE001
