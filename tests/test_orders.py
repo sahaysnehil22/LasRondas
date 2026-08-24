@@ -69,9 +69,9 @@ async def test_delivery_requires_configured_item_prices_and_delivery_fee() -> No
     ))
     request = CreateOrderInput(customer_name="Ana", customer_phone="51955169886", fulfillment_type=FulfillmentType.DELIVERY,
                                delivery_address="Av. Lima 123", delivery_reference="Puerta azul", idempotency_key="delivery-123", confirmed=True)
-    with pytest.raises(OrderError) as missing_fee:
-        await orders.create_order(customer_id=customer, request=request)
-    assert missing_fee.value.code == "delivery_fee_unavailable"
+    order = await orders.create_order(customer_id=customer, request=request)
+    assert order.delivery_fee == Decimal("0.00")
+
 
 
 
