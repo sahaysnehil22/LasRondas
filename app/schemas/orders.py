@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -21,12 +22,37 @@ class CheckoutRequest(BaseModel):
     idempotency_key: str = Field(default_factory=lambda: f"chk_{uuid4().hex[:12]}", max_length=120)
 
 
+    @field_validator("fulfillment_type", mode="before")
+    @classmethod
+    def parse_fulfillment_type(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            val_lower = value.strip().lower()
+            if val_lower in {"delivery", "domicilio", "envio", "enviro"}:
+                return FulfillmentType.DELIVERY
+            if val_lower in {"pickup", "recojo", "local", "tienda"}:
+                return FulfillmentType.PICKUP
+        return value
+
+    @field_validator("payment_method", mode="before")
+    @classmethod
+    def parse_payment_method(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            val_lower = value.strip().lower()
+            if "yape" in val_lower or "plin" in val_lower:
+                return PaymentMethod.YAPE
+            if "transfer" in val_lower or "banco" in val_lower or "cuenta" in val_lower:
+                return PaymentMethod.BANK_TRANSFER
+            if "efectivo" in val_lower or "cash" in val_lower:
+                return PaymentMethod.CASH
+        return value
+
     @field_validator("fulfillment_type")
     @classmethod
     def checkout_fulfillment(cls, value: FulfillmentType) -> FulfillmentType:
         if value is FulfillmentType.DINE_IN:
             raise ValueError("Dine-in is not a WhatsApp checkout fulfillment type.")
         return value
+
 
 
 class CreateOrderInput(CheckoutRequest):
