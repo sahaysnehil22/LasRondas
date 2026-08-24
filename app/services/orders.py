@@ -251,8 +251,14 @@ class OrderService:
         await self._export_to_reporting(row)
         return row
 
+    async def update_payment_status(self, *, order_id: UUID, payment_status: PaymentStatus) -> OrderResult:
+        row = await self._orders.update_payment_status(order_id=order_id, payment_status=payment_status)
+        await self._export_to_reporting(row)
+        return row
+
     async def get_order_by_number(self, order_number: int) -> OrderResult | None:
         return await self._orders.get_by_number(order_number=order_number)
+
 
     async def _options(self, item_id: UUID, option_ids: list[UUID]) -> list[SelectedOptionSnapshot]:
         options = {option.id: option for group in await self._menu.get_item_options(item_id) for option in group.options}

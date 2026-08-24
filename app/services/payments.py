@@ -106,6 +106,12 @@ class PaymentService:
             message=f"Método de pago '{method}' no soportado.",
         )
 
+    async def _update_order_payment_status(self, order_id: UUID, status: PaymentStatus) -> None:
+        if self._order_service:
+            await self._order_service.update_payment_status(order_id=order_id, payment_status=status)
+        else:
+            await self._orders.update_payment_status(order_id=order_id, payment_status=status)
+
     async def submit_payment_proof(
         self,
         *,
@@ -136,7 +142,7 @@ class PaymentService:
                 "updated_at": now,
             })
             saved = await self._payments.update(updated)
-            await self._orders.update_payment_status(order_id=order.id, payment_status=target_status)
+            await self._update_order_payment_status(order.id, target_status)
             await self._notify_staff_payment_proof(order, saved)
             return PaymentProofResult(
                 payment_id=saved.id,
@@ -163,7 +169,7 @@ class PaymentService:
             updated_at=now,
         )
         saved = await self._payments.create(new_payment)
-        await self._orders.update_payment_status(order_id=order.id, payment_status=PaymentStatus.PENDING_STAFF_APPROVAL)
+        await self._update_order_payment_status(order.id, PaymentStatus.PENDING_STAFF_APPROVAL)
         await self._notify_staff_payment_proof(order, saved)
 
         return PaymentProofResult(
@@ -222,7 +228,7 @@ class PaymentService:
             "updated_at": now,
         })
         saved = await self._payments.update(updated)
-        await self._orders.update_payment_status(order_id=payment.order_id, payment_status=PaymentStatus.APPROVED)
+        await self._update_order_payment_status(payment.order_id, PaymentStatus.APPROVED)
         return saved
 
     async def reject_payment(
@@ -240,13 +246,15 @@ class PaymentService:
 
         updated = payment.model_copy(update={
             "status": PaymentStatus.REJECTED,
-            "rejection_reason": rejection_reason or "Comprobante inválido o no legible",
+            "rejection_reason": rejection_reason,
             "reviewed_at": now,
             "reviewed_by": reviewed_by,
             "updated_at": now,
         })
         saved = await self._payments.update(updated)
-        await self._orders.update_payment_status(order_id=payment.order_id, payment_status=PaymentStatus.REJECTED)
+        await self._update_order_payment_status(payment.order_id, PaymentStatus.REJECTED)
+        return saved
+
         return saved
 
     async def get_pending_reviews(self) -> list[PaymentResult]:
