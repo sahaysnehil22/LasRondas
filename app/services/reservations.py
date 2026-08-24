@@ -75,8 +75,8 @@ class ReservationService:
                 await self._trigger_reporting(existing)
                 return existing
 
-        if not request.customer_name or not request.customer_name.strip():
-            raise ReservationError("invalid_customer_name", "El nombre de contacto es requerido.")
+        cust_name = request.customer_name.strip() if (request.customer_name and request.customer_name.strip()) else "Cliente WhatsApp"
+
 
         if request.party_size <= 0:
             raise ReservationError("invalid_party_size", "El número de personas debe ser mayor a cero.")
@@ -88,7 +88,8 @@ class ReservationService:
             id=uuid4(),
             customer_id=customer_id,
             rubro=request.rubro,
-            customer_name=request.customer_name.strip() if (request.customer_name and request.customer_name.strip()) else "Cliente WhatsApp",
+            customer_name=cust_name,
+
 
             customer_phone=request.customer_phone or "",
             reservation_date=request.reservation_date,
