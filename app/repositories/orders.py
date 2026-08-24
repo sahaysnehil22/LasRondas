@@ -1,4 +1,5 @@
 import asyncio
+from decimal import Decimal
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -13,6 +14,9 @@ class OrderRepository(Protocol):
     async def create(self, order: OrderResult) -> OrderResult: ...
     async def update_status(self, *, order_id: UUID, status: OrderStatus) -> OrderResult: ...
     async def update_payment_status(self, *, order_id: UUID, payment_status: PaymentStatus) -> OrderResult: ...
+    async def update_fee_and_total(self, *, order_id: UUID, delivery_fee: Decimal, total: Decimal) -> OrderResult: ...
+    async def get_by_number(self, *, order_number: int) -> OrderResult | None: ...
+
 
 
 class InMemoryOrderRepository(OrderRepository):
@@ -55,6 +59,17 @@ class InMemoryOrderRepository(OrderRepository):
             order = self.orders[order_id].model_copy(update={"payment_status": payment_status})
             self.orders[order_id] = order
             return order.model_copy(deep=True)
+
+    async def update_fee_and_total(self, *, order_id: UUID, delivery_fee: Decimal, total: Decimal) -> OrderResult:
+        async with self._lock:
+            order = self.orders[order_id].model_copy(update={"delivery_fee": delivery_fee, "total": total})
+            self.orders[order_id] = order
+            return order.model_copy(deep=True)
+
+    async def get_by_number(self, *, order_number: int) -> OrderResult | None:
+        async with self._lock:
+            return next((order.model_copy(deep=True) for order in self.orders.values()), None)
+
 
 
 class SupabaseOrderRepository(OrderRepository):
@@ -176,6 +191,32 @@ class SupabaseOrderRepository(OrderRepository):
             )
             return self._hydrate(res.data[0])
         return await asyncio.to_thread(query)
+
+    async def update_fee_and_total(self, *, order_id: UUID, delivery_fee: Decimal, total: Decimal) -> OrderResult:
+        def query() -> OrderResult:
+            res = (
+                self._client.table("orders")
+                .update({"delivery_fee": str(delivery_fee), "total": str(total)})
+                .eq("id", str(order_id))
+                .execute()
+            )
+            return self._hydrate(res.data[0])
+        return await asyncio.to_thread(query)
+
+
+    async def get_by_number(self, *, order_number: int) -> OrderResult | None:
+        def query() -> OrderResult | None:
+            res = (
+                self._client.table("orders")
+                .select("*")
+                .eq("order_number", order_number)
+                .maybe_single()
+                .execute()
+            )
+            raw = res.data if res is not None and hasattr(res, "data") else None
+            return self._hydrate(raw) if raw else None
+        return await asyncio.to_thread(query)
+
 
     @staticmethod
     def _hydrate(raw: dict) -> OrderResult:

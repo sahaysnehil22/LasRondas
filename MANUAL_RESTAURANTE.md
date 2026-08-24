@@ -20,7 +20,13 @@ Cuando la cocina vuelva a su ritmo normal:
 - **Efecto:** El bot vuelve a los tiempos estándar (30-45 minutos).
 - **Respuesta del Bot:** `✅ MODO NORMAL ACTIVADO. El restaurante opera con normalidad.`
 
+### 🛵 C) Asignar Tarifa de Envío a un Pedido de Delivery
+- **Comando:** `TARIFA <NÚMERO_PEDIDO> <COSTO>` (ejemplo: `TARIFA 3 9.00`)
+- **Efecto:** Asigna la tarifa de envío al pedido (ej. S/ 9.00), calcula el total final, actualiza la hoja de Google Sheets en tiempo real y **envía automáticamente las instrucciones de Yape y el monto final al WhatsApp del cliente**.
+- **Respuesta del Bot:** `✅ TARIFA ASIGNADA: Se asignó S/ 9.00 al Pedido #3. Las instrucciones de pago se enviaron al cliente.`
+
 ---
+
 
 ## 🔔 2. Alertas Automáticas que Recibe el Restaurante
 

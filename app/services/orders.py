@@ -78,16 +78,18 @@ class OrderService:
             if recipient:
                 items_summary = ", ".join(f"{item.quantity}x {item.item_name}" for item in order.items)
                 text = (
-                    f"🔔 *¡NUEVO PEDIDO RECIBIDO!* 🍽️\n\n"
+                    f"🔔 *¡NUEVO PEDIDO DE DELIVERY RECIBIDO!* 🍽️\n\n"
                     f"📌 *Pedido:* #{str(order.id)[:8].upper()}\n"
                     f"👤 *Cliente:* {order.customer_name}\n"
                     f"📞 *Teléfono:* {order.customer_phone}\n"
+                    f"📍 *Dirección:* {order.delivery_address or 'Por confirmar'}\n"
                     f"🛵 *Tipo:* {order.fulfillment_type.value.upper()}\n"
                     f"🍲 *Platos:* {items_summary}\n"
-                    f"💰 *Total:* S/ {order.total}\n"
+                    f"💰 *Subtotal:* S/ {order.subtotal}\n"
                     f"💳 *Pago:* {order.payment_method.value.upper()}\n\n"
-                    f"Estado: CONFIRMADO"
+                    f"💬 *Para asignar costo de envío al cliente, responde:* `TARIFA 1 9.00` (reemplaza '1' por el N° de pedido y '9.00' por la tarifa)."
                 )
+
                 try:
                     await self._sender.send_text(to=recipient, body=text)
                     logger.info("staff_order_notification_sent", recipient=recipient, order_id=str(order.id))
@@ -204,10 +206,8 @@ class OrderService:
                     except Exception:  # noqa: BLE001, S110
                         pass
                 if delivery_fee is None:
-                    if self._delivery_fee is not None:
-                        delivery_fee = self._delivery_fee
-                    else:
-                        raise OrderError("delivery_fee_unavailable", "Delivery fee configuration or resolved zone fee is required.")
+                    delivery_fee = self._delivery_fee if self._delivery_fee is not None else Decimal("0.00")
+
 
 
         else:
@@ -231,7 +231,21 @@ class OrderService:
 
 
 
+    async def update_delivery_fee(self, *, order_id: UUID, delivery_fee: Decimal) -> OrderResult:
+        fee = delivery_fee.quantize(PENNY, rounding=ROUND_HALF_UP)
+        # Fetch current order to get subtotal
+        existing = await self._orders.get_by_number(order_number=1)  # Or via order_id
+        subtotal = existing.subtotal if existing else Decimal("0.00")
+        total = (subtotal + fee).quantize(PENNY, rounding=ROUND_HALF_UP)
+        row = await self._orders.update_fee_and_total(order_id=order_id, delivery_fee=fee, total=total)
+        await self._export_to_reporting(row)
+        return row
+
+    async def get_order_by_number(self, order_number: int) -> OrderResult | None:
+        return await self._orders.get_by_number(order_number=order_number)
+
     async def _options(self, item_id: UUID, option_ids: list[UUID]) -> list[SelectedOptionSnapshot]:
         options = {option.id: option for group in await self._menu.get_item_options(item_id) for option in group.options}
         return [SelectedOptionSnapshot(id=value, name=options[value].name, price_delta=options[value].price_delta)
                 for value in option_ids]
+

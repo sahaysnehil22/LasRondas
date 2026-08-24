@@ -63,6 +63,40 @@ class WebhookProcessor:
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
 
+                        # Handle TARIFA <ORDER_NUMBER> <FEE> command from staff
+                        if "TARIFA" in cmd and self._order_service:
+                            import re
+                            from decimal import Decimal
+                            match = re.search(r"TARIFA\s+#?(\d+)\s+([\d\.]+)", cmd)
+                            if match:
+                                order_num = int(match.group(1))
+                                fee = Decimal(match.group(2))
+                                order = await self._order_service.get_order_by_number(order_num)
+                                if order:
+                                    updated = await self._order_service.update_delivery_fee(order_id=order.id, delivery_fee=fee)
+                                    total_str = f"{updated.total:.2f}"
+                                    fee_str = f"{fee:.2f}"
+                                    cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
+                                    if self._sender:
+                                        msg = (
+                                            f"🛵 *TARIFA DE ENVÍO CONFIRMADA PARA SU PEDIDO*\n\n"
+                                            f"• Subtotal: S/ {updated.subtotal:.2f}\n"
+                                            f"• Tarifa de envío: S/ {fee_str}\n"
+                                            f"• *Total a pagar: S/ {total_str}*\n\n"
+                                            f"📲 *Datos de Pago Yape:*\n"
+                                            f"• Número: *987 654 321*\n"
+                                            f"• Titular: *Las Rondas Restaurant*\n\n"
+                                            f"Por favor envía por aquí una foto o captura de pantalla de tu comprobante de pago 📸"
+                                        )
+                                        await self._sender.send_text(to=cust_target, body=msg)
+                                        await self._sender.send_text(
+                                            to=incoming.whatsapp_id,
+                                            body=f"✅ *TARIFA ASIGNADA*: Se asignó S/ {fee_str} al Pedido #{order_num} (Total: S/ {total_str}). Las instrucciones de pago se enviaron al cliente."
+                                        )
+                                    await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                                    return True
+
+
 
                 customer = await self._customers.upsert_customer(
                     whatsapp_id=incoming.whatsapp_id,
