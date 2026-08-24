@@ -77,8 +77,15 @@ class OrderService:
             recipient = self._settings.effective_staff_whatsapp_recipient
             if recipient:
                 items_summary = ", ".join(f"{item.quantity}x {item.item_name}" for item in order.items)
+                if order.fulfillment_type is FulfillmentType.PICKUP:
+                    fee_prompt = "🛵 *Tipo:* PICKUP (Recojo en tienda)"
+                elif order.delivery_fee is not None and order.delivery_fee > 0:
+                    fee_prompt = f"🚚 *Costo de Envío:* S/ {order.delivery_fee} (Calculado por sistema)"
+                else:
+                    fee_prompt = "💬 *Para asignar costo de envío al cliente, responde:* `TARIFA 1 9.00` (reemplaza '1' por el N° de pedido y '9.00' por la tarifa)."
+
                 text = (
-                    f"🔔 *¡NUEVO PEDIDO DE DELIVERY RECIBIDO!* 🍽️\n\n"
+                    f"🔔 *¡NUEVO PEDIDO RECIBIDO!* 🍽️\n\n"
                     f"📌 *Pedido:* #{str(order.id)[:8].upper()}\n"
                     f"👤 *Cliente:* {order.customer_name}\n"
                     f"📞 *Teléfono:* {order.customer_phone}\n"
@@ -87,8 +94,9 @@ class OrderService:
                     f"🍲 *Platos:* {items_summary}\n"
                     f"💰 *Subtotal:* S/ {order.subtotal}\n"
                     f"💳 *Pago:* {order.payment_method.value.upper()}\n\n"
-                    f"💬 *Para asignar costo de envío al cliente, responde:* `TARIFA 1 9.00` (reemplaza '1' por el N° de pedido y '9.00' por la tarifa)."
+                    f"{fee_prompt}"
                 )
+
 
                 try:
                     await self._sender.send_text(to=recipient, body=text)

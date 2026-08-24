@@ -316,9 +316,12 @@ class PaymentService:
         return latest
 
     def _validate_transition(self, current: PaymentStatus, target: PaymentStatus) -> None:
+        if current == target:
+            return
         allowed = _VALID_TRANSITIONS.get(current, set())
         if target not in allowed:
             raise PaymentError(
                 "invalid_payment_transition",
                 f"Transición de estado de pago no permitida: {current.value} -> {target.value}.",
             )
+
