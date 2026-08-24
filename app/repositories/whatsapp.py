@@ -20,6 +20,8 @@ class CustomerSessionRepository(Protocol):
         self, *, whatsapp_id: str, customer_name: str | None, metadata: Mapping[str, object]
     ) -> Customer: ...
 
+    async def get_customer(self, customer_id: UUID) -> Customer | None: ...
+
     async def get_or_create_session(self, *, customer_id: UUID) -> dict[str, object]: ...
 
     async def update_session(self, *, customer_id: UUID, changes: Mapping[str, object]) -> dict[str, object]: ...
@@ -69,6 +71,10 @@ class InMemoryWhatsAppRepository(WebhookEventRepository, CustomerSessionReposito
             })
         self.customers[whatsapp_id] = customer
         return customer
+
+    async def get_customer(self, customer_id: UUID) -> Customer | None:
+        async with self._lock:
+            return next((c for c in self.customers.values() if c.id == customer_id), None)
 
     async def get_or_create_session(self, *, customer_id: UUID) -> dict[str, object]:
         return self.sessions.setdefault(
@@ -136,6 +142,12 @@ class SupabaseWhatsAppRepository(WebhookEventRepository, CustomerSessionReposito
             return Customer.model_validate(row)
         return await asyncio.to_thread(persist)
 
+    async def get_customer(self, customer_id: UUID) -> Customer | None:
+        def query() -> Customer | None:
+            resp = self._client.table("customers").select("*").eq("id", str(customer_id)).maybe_single().execute()
+            return Customer.model_validate(resp.data) if (resp and resp.data) else None
+        return await asyncio.to_thread(query)
+
     async def get_or_create_session(self, *, customer_id: UUID) -> dict[str, object]:
         def persist() -> dict[str, object]:
             resp = self._client.table("sessions").select("*").eq("customer_id", str(customer_id)).maybe_single().execute()
@@ -152,3 +164,4 @@ class SupabaseWhatsAppRepository(WebhookEventRepository, CustomerSessionReposito
         return await asyncio.to_thread(
             lambda: self._client.table("sessions").update(data).eq("customer_id", str(customer_id)).execute().data[0]
         )
+
