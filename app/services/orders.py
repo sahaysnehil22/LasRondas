@@ -177,12 +177,13 @@ class OrderService:
         subtotal = sum((line.subtotal for line in items), Decimal("0.00")).quantize(PENNY, rounding=ROUND_HALF_UP)
         if request.fulfillment_type is FulfillmentType.DELIVERY:
             delivery_fee: Decimal | None = None
+            cart_meta = getattr(cart, "metadata", {}) or {}
             if self._delivery_zone_service:
                 address_text = f"{request.delivery_address or ''} {request.delivery_reference or ''}".strip()
-                if not address_text and cart and cart.metadata and cart.metadata.get("delivery_address"):
-                    address_text = str(cart.metadata.get("delivery_address"))
-                if not address_text and cart and cart.metadata and cart.metadata.get("delivery_zone_name"):
-                    address_text = str(cart.metadata.get("delivery_zone_name"))
+                if not address_text and cart_meta.get("delivery_address"):
+                    address_text = str(cart_meta.get("delivery_address"))
+                if not address_text and cart_meta.get("delivery_zone_name"):
+                    address_text = str(cart_meta.get("delivery_zone_name"))
 
                 match = await self._delivery_zone_service.resolve_location(address_text)
                 if match.outside_coverage:
@@ -197,9 +198,9 @@ class OrderService:
                     raise OrderError("delivery_fee_unresolved", match.message)
 
             if delivery_fee is None:
-                if cart and cart.metadata and cart.metadata.get("delivery_fee"):
+                if cart_meta.get("delivery_fee"):
                     try:
-                        delivery_fee = Decimal(str(cart.metadata.get("delivery_fee")))
+                        delivery_fee = Decimal(str(cart_meta.get("delivery_fee")))
                     except Exception:  # noqa: BLE001, S110
                         pass
                 if delivery_fee is None:
@@ -207,6 +208,7 @@ class OrderService:
                         delivery_fee = self._delivery_fee
                     else:
                         raise OrderError("delivery_fee_unavailable", "Delivery fee configuration or resolved zone fee is required.")
+
 
         else:
             delivery_fee = Decimal("0.00")
