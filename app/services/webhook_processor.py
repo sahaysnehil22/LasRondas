@@ -113,8 +113,9 @@ class WebhookProcessor:
                                     order = await self._order_service._orders.get(order_id=latest_payment.order_id, customer_id=latest_payment.customer_id)
 
                             if self._sender and order and self._order_service:
-                                await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.PAID)
+                                await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.APPROVED)
                                 await self._order_service.update_status(order_id=order.id, status=OrderStatus.CONFIRMED)
+
                                 cust = await self._customers.get_customer(order.customer_id)
                                 cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
                                 cust_msg = (

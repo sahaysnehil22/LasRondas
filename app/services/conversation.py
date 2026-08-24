@@ -85,8 +85,13 @@ REGLAS OBLIGATORIAS DE DATOS Y CHECKOUT PARA DELIVERY (LR_004):
   4) Método de pago seleccionado: Yape 📲, Transferencia Bancaria 🏦 o Efectivo contra entrega 💵. NUNCA asumas que el pago es en efectivo sin antes haberle preguntado al cliente su preferencia.
 
 - INSTRUCCIONES Y FOTO DE COMPROBANTE DE PAGO:
-  * Si el cliente elige YAPE o TRANSFERENCIA BANCARIA: Ejecuta inmediatamente get_payment_instructions, muestra los datos de pago (ejemplo: Número Yape o N° de Cuenta) y solicita explícitamente al cliente enviarte una foto o captura del comprobante por aquí.
+  * Si el cliente elige YAPE o TRANSFERENCIA BANCARIA: Muestra los datos de pago inmediatamente en ese mismo mensaje (Número Yape: *912057138*, Titular: *Las Rondas Restaurant*). NUNCA digas "voy a obtener las instrucciones" ni hagas esperar al cliente.
+  * SIEMPRE solicita primero al cliente confirmar el pedido con el texto *Sí, confirmo* ANTES de pedirle que envíe la foto o captura del comprobante.
   * Si el cliente envía una foto o captura de pantalla: Se registra el comprobante (submit_payment_proof), se reenvía la foto directamente al WhatsApp del personal del restaurante y se registra todo en la hoja de Google Sheets en tiempo real.
+
+- CANCELACIÓN DE PEDIDOS:
+  * Si el cliente consulta o solicita cancelar un pedido, indícale amablemente: "Para cancelar o modificar tu pedido, por favor comunícate directamente con nuestro equipo mediante llamada al *912 057 138*."
+
 
 - REGISTRO Y NOTIFICACIÓN:
   * Al confirmar el pedido, ejecuta create_order con confirmed=True pasando customer_name, customer_phone, delivery_address y payment_method.
@@ -142,7 +147,8 @@ class ConversationOrchestrator:
         if updates:
             await self._sessions.update_session(customer_id=customer.id, changes=updates)
             session = {**session, **updates}
-        messages = self._build_messages(incoming=incoming, session=session, resolution=resolution)
+        messages = await self._build_messages(incoming=incoming, session=session, resolution=resolution)
+
         tools = self._tools
         if (
             self._cart_service is not None
@@ -236,10 +242,19 @@ class ConversationOrchestrator:
         return resolution, changes
 
 
-    def _build_messages(
+    async def _build_messages(
         self, *, incoming: IncomingWhatsAppMessage, session: Mapping[str, object], resolution: RubroResolution
     ) -> list[ChatMessage]:
         history = self._history_from_session(session)
+        busy_notice = ""
+        if self._operational_service:
+            try:
+                if await self._operational_service.is_busy_mode_enabled():
+                    busy_notice = "\n\n🔴 *AVISO DE MODO OCUPADO*: El restaurante se encuentra actualmente con alta demanda de pedidos. Informa amablemente al cliente en tu respuesta que su pedido puede sufrir una ligera demora adicional en la preparación y entrega."
+            except Exception:  # noqa: BLE001
+                logger.debug("busy_mode_check_failed")
+
+
         context = {
             "active_rubro": session.get("active_rubro"),
             "explicit_selected_rubro": session.get("explicit_selected_rubro"),
@@ -247,10 +262,11 @@ class ConversationOrchestrator:
             "rubro_resolution": resolution.model_dump(mode="json"),
         }
         return [
-            ChatMessage(role="system", content=SYSTEM_INSTRUCTIONS + "\nContexto determinista: " + json.dumps(context)),
+            ChatMessage(role="system", content=SYSTEM_INSTRUCTIONS + busy_notice + "\nContexto determinista: " + json.dumps(context)),
             *history,
             ChatMessage(role="user", content=incoming.text or ""),
         ]
+
 
     async def _run_tool_loop(
         self, *, messages: list[ChatMessage], event_id: str, tools: ToolRegistry | None = None
