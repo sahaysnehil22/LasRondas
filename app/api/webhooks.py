@@ -1,5 +1,6 @@
 from typing import Any
 
+import structlog
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 
 from app.core.config import Settings
@@ -8,7 +9,9 @@ from app.schemas.webhooks import WebhookReceipt
 from app.services.meta_webhook import parse_meta_webhook
 from app.services.webhook_processor import WebhookProcessor
 
+logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
+
 
 
 def verify_subscription(*, mode: str | None, verify_token: str | None, challenge: str | None, settings: Settings) -> str:
@@ -46,8 +49,12 @@ async def receive_whatsapp_webhook(request: Request) -> WebhookReceipt:
     processor: WebhookProcessor = request.app.state.webhook_processor
     processed = duplicates = 0
     for event in normalized:
-        if await processor.process(event):
-            processed += 1
-        else:
-            duplicates += 1
+        try:
+            if await processor.process(event):
+                processed += 1
+            else:
+                duplicates += 1
+        except Exception as exc:
+            logger.exception("webhook_event_processing_failed", error=str(exc))
+
     return WebhookReceipt(received=len(normalized), processed=processed, duplicates=duplicates, ignored=0)
