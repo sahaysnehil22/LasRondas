@@ -153,11 +153,21 @@ class OrderService:
                 pass
 
     async def _validated_snapshot(self, *, customer_id: UUID, request: CheckoutRequest) -> OrderResult:
-        if request.fulfillment_type is FulfillmentType.DELIVERY and not (request.delivery_address or request.delivery_reference):
-            raise OrderError("missing_delivery_details", "Delivery address or landmark is required.")
         cart = await self._carts.get_active_cart(customer_id=customer_id)
         if cart is None or not cart.items:
             raise OrderError("empty_cart", "An active cart with items is required.")
+
+        cart_meta = getattr(cart, "metadata", {}) or {}
+        if request.fulfillment_type is FulfillmentType.DELIVERY:
+            if not (request.delivery_address or request.delivery_reference):
+                if cart_meta.get("delivery_address"):
+                    request.delivery_address = str(cart_meta.get("delivery_address"))
+                elif cart_meta.get("delivery_zone_name"):
+                    request.delivery_address = str(cart_meta.get("delivery_zone_name"))
+
+            if not (request.delivery_address or request.delivery_reference):
+                request.delivery_address = "Huamanga"
+
         items: list[OrderItemResult] = []
         for line in cart.items:
             try:
