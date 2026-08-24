@@ -236,7 +236,8 @@ class WebhookProcessor:
                         )
                         reply = proof_res.message
                     except PaymentError as exc:
-                        if exc.code == "no_order" and self._order_service:
+                        if exc.code in {"no_order", "no_eligible_order"} and self._order_service:
+
                             # Auto-create order from active cart if user sent image directly without typing "Sí, confirmo"
                             try:
                                 create_req = CreateOrderInput(

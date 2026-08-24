@@ -94,8 +94,9 @@ REGLAS OBLIGATORIAS DE DATOS Y CHECKOUT PARA DELIVERY (LR_004):
 
 
 - REGISTRO Y NOTIFICACIÓN:
-  * Al confirmar el pedido, ejecuta create_order con confirmed=True pasando customer_name, customer_phone, delivery_address y payment_method.
-  * Muestra el resumen final (platos, subtotal, envío por zona y total) y confirma el pedido.
+  * CUANDO EL CLIENTE CONFIRME SU PEDIDO (respondiendo "Sí, confirmo", "confirm", "sí", "yes" o cualquier afirmación): DEBES EJECUTAR OBLIGATORIAMENTE la herramienta create_order con confirmed=True pasando customer_name, customer_phone, delivery_address y payment_method. NUNCA envíes solo un mensaje de texto con los datos de pago sin haber ejecutado la herramienta create_order.
+  * Muestra el resumen final del pedido confirmado y los datos de pago si eligió Yape (Número Yape: *912057138*, Titular: *Las Rondas Restaurant*).
+
 
 
 REGLAS DE PROMOCIONES:
