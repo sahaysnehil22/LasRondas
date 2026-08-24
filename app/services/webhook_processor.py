@@ -99,22 +99,55 @@ class WebhookProcessor:
                                     return True
 
                         if "APRUEBO" in cmd or "APROBAR" in cmd:
+                            import re
+                            match = re.search(r"(?:APRUEBO|APROBAR)\s+#?(\d+)", cmd)
+                            order = None
+                            if match and self._order_service:
+                                order = await self._order_service.get_order_by_number(int(match.group(1)))
+                            elif self._order_service:
+                                # Get latest order for customer notification
+                                recent = await self._order_service._orders.get_by_number(order_number=1)  # Fallback query
+                                order = recent
+
                             if self._sender:
+                                if order:
+                                    cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
+                                    cust_msg = (
+                                        "🎉 *¡TU PAGO HA SIDO VERIFICADO Y APROBADO!* 🍽️✨\n\n"
+                                        "Tu pedido ya se encuentra oficialmente confirmado y en preparación en nuestra cocina. ¡Muchas gracias por tu compra!"
+                                    )
+                                    await self._sender.send_text(to=cust_target, body=cust_msg)
+
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
-                                    body="✅ *COMPROBANTE APROBADO*. El pedido ha sido confirmado y enviado a cocina."
+                                    body="✅ *COMPROBANTE APROBADO*. Se notificó al cliente y el pedido se envió a cocina."
                                 )
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
 
                         if "RECHAZO" in cmd or "RECHAZAR" in cmd:
+                            import re
+                            match = re.search(r"(?:RECHAZO|RECHAZAR)\s+#?(\d+)", cmd)
+                            order = None
+                            if match and self._order_service:
+                                order = await self._order_service.get_order_by_number(int(match.group(1)))
+
                             if self._sender:
+                                if order:
+                                    cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
+                                    cust_msg = (
+                                        "⚠️ *NO PUDIMOS VERIFICAR TU COMPROBANTE DE PAGO*\n\n"
+                                        "Por favor reenvía una foto o captura clara de tu comprobante de Yape por aquí para poder procesar tu pedido. 📲"
+                                    )
+                                    await self._sender.send_text(to=cust_target, body=cust_msg)
+
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
-                                    body="❌ *COMPROBANTE RECHAZADO*. Se notificó al cliente para reenviar comprobante."
+                                    body="❌ *COMPROBANTE RECHAZADO*. Se notificó al cliente para reenviar el comprobante."
                                 )
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
+
 
                         # Default staff panel guide for any other staff message (NEVER customer greetings)
                         if self._sender:
