@@ -1,4 +1,5 @@
 import asyncio
+import os
 from typing import Any, ClassVar, Protocol
 
 import structlog
@@ -68,11 +69,20 @@ class GoogleSheetsReportingProvider(ReportingProvider):
             from google.oauth2.service_account import Credentials
 
             raw_json = sa_json.get_secret_value() if hasattr(sa_json, "get_secret_value") else str(sa_json)
-            info = json.loads(raw_json)
+            raw_json_str = raw_json.strip()
+            if raw_json_str.endswith(".json") or os.path.exists(raw_json_str):
+                with open(raw_json_str, "r", encoding="utf-8") as f:
+                    info = json.load(f)
+            else:
+                info = json.loads(raw_json_str)
+            if isinstance(info, str):
+                info = json.loads(info)
             if isinstance(info, dict) and "private_key" in info and isinstance(info["private_key"], str):
                 info["private_key"] = info["private_key"].replace("\\n", "\n")
             creds = Credentials.from_service_account_info(info, scopes=self.SCOPES)
             return gspread.authorize(creds)
+
+
 
         except Exception as exc:  # noqa: BLE001
             logger.warning("google_sheets_client_init_failed", error=str(exc))

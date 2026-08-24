@@ -39,16 +39,17 @@ class SupabaseReportingRepository(ReportingRepository):
 
     async def get(self, entity_type: str, entity_id: UUID) -> ReportingSyncLogResult | None:
         def query() -> ReportingSyncLogResult | None:
-            raw = (
+            res = (
                 self._client.table("reporting_sync_log")
                 .select("*")
                 .eq("entity_type", entity_type)
                 .eq("entity_id", str(entity_id))
                 .maybe_single()
                 .execute()
-                .data
             )
+            raw = res.data if res else None
             return ReportingSyncLogResult.model_validate(raw) if raw else None
+
         return await asyncio.to_thread(query)
 
     async def upsert(self, sync_log: ReportingSyncLogResult) -> ReportingSyncLogResult:
