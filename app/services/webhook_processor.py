@@ -138,6 +138,16 @@ class WebhookProcessor:
 
 
                 elif self._payment_service and incoming.message_type.value in {"image", "document"} and incoming.media:
+                    # If image message contains text caption (e.g. "Sí, confirmo"), pass text through conversation first so order is created
+                    if incoming.text and incoming.text.strip() and self._conversation:
+                        try:
+                            conv_reply = await self._conversation.respond(incoming=incoming, customer=customer, session=session)
+                            if conv_reply and conv_reply.strip() and self._sender:
+                                await self._sender.send_text(to=incoming.whatsapp_id, body=conv_reply)
+                        except Exception as exc:  # noqa: BLE001
+                            logger.debug("caption_conversation_bypass", error=str(exc))
+
+
                     try:
                         proof_res = await self._payment_service.submit_payment_proof(
                             customer_id=customer.id,
@@ -146,9 +156,13 @@ class WebhookProcessor:
                         )
                         reply = proof_res.message
                     except PaymentError as exc:
-                        reply = f"No pudimos registrar tu comprobante: {exc.message}"
+                        if exc.code == "no_order":
+                            reply = "¡Comprobante recibido! 📸 Para guardar tu pedido y notificar al restaurante, por favor responde únicamente con *Sí, confirmo*. 🍽️✨"
+                        else:
+                            reply = f"No pudimos registrar tu comprobante: {exc.message}"
                     except Exception:  # noqa: BLE001
                         reply = "Ocurrió un error al procesar tu comprobante de pago."
+
                     if self._sender:
                         try:
                             sent = await self._sender.send_text(to=incoming.whatsapp_id, body=reply)
