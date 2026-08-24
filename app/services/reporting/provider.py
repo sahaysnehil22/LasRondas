@@ -42,7 +42,11 @@ class GoogleSheetsReportingProvider(ReportingProvider):
     Support for custom client_factory enables deterministic unit testing with mocks.
     """
 
-    SCOPES: ClassVar[list[str]] = ["https://www.googleapis.com/auth/spreadsheets"]
+    SCOPES: ClassVar[list[str]] = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive",
+    ]
+
 
     def __init__(self, settings: Settings, client_factory: Any | None = None) -> None:
         self._settings = settings
