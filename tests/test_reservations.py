@@ -92,17 +92,18 @@ async def test_validation_errors(test_setup):
     customer_id = uuid4()
     date_str, time_str = future_date_time(days_ahead=1)
 
-    # Missing name
-    with pytest.raises((ReservationError, ValueError)):
-        await svc.create_reservation(
-            customer_id=customer_id,
-            request=CreateReservationInput(
-                customer_name=" ",
-                reservation_date=date_str,
-                reservation_time=time_str,
-                party_size=4,
-            ),
-        )
+    # Missing name falls back to Cliente WhatsApp
+    res_no_name = await svc.create_reservation(
+        customer_id=customer_id,
+        request=CreateReservationInput(
+            customer_name=" ",
+            reservation_date=date_str,
+            reservation_time=time_str,
+            party_size=4,
+        ),
+    )
+    assert res_no_name.customer_name == "Cliente WhatsApp"
+
 
     # Invalid party size (0 or negative)
     with pytest.raises((ReservationError, ValueError)):

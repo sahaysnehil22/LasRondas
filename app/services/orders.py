@@ -3,7 +3,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+import structlog
+
 from app.models.domain import FulfillmentType, OrderStatus, PaymentMethod, PaymentStatus
+
+logger = structlog.get_logger(__name__)
+
 from app.repositories.cart import CartRepository
 from app.repositories.orders import OrderRepository
 from app.schemas.cart import SelectedOptionSnapshot
@@ -30,9 +35,11 @@ _TRANSITIONS = {
 
 class OrderService:
     def __init__(self, *, carts: CartService, cart_repository: CartRepository, menu: MenuService,
+
                  orders: OrderRepository, change_window_minutes: int, delivery_fee: Decimal | None = None,
                  delivery_zone_service: Any = None,
-                 reporting_service: Any = None, feedback_service: Any = None) -> None:
+                 reporting_service: Any = None, feedback_service: Any = None,
+                 settings: Any = None, sender: Any = None) -> None:
         self._carts = carts
         self._cart_repository = cart_repository
         self._menu = menu
@@ -42,6 +49,8 @@ class OrderService:
         self._delivery_zone_service = delivery_zone_service
         self._reporting = reporting_service
         self._feedback = feedback_service
+        self._settings = settings
+        self._sender = sender
 
     async def start_checkout(self, *, customer_id: UUID, request: CheckoutRequest) -> dict:
         order = await self._validated_snapshot(customer_id=customer_id, request=request)
@@ -53,13 +62,39 @@ class OrderService:
         existing = await self._orders.get_by_idempotency(customer_id=customer_id, idempotency_key=request.idempotency_key)
         if existing:
             await self._trigger_reporting(existing)
+            await self._notify_staff_order(existing)
             return existing
         order = await self._validated_snapshot(customer_id=customer_id, request=request)
         created = await self._orders.create(order)
         if created.id == order.id:
             await self._cart_repository.checkout_cart(cart_id=order.cart_id)
         await self._trigger_reporting(created)
+        await self._notify_staff_order(created)
         return created
+
+    async def _notify_staff_order(self, order: OrderResult) -> None:
+        if self._sender and self._settings:
+            recipient = self._settings.effective_staff_whatsapp_recipient
+            if recipient:
+                items_summary = ", ".join(f"{item.quantity}x {item.item_name}" for item in order.items)
+                text = (
+                    f"🔔 *¡NUEVO PEDIDO RECIBIDO!* 🍽️\n\n"
+                    f"📌 *Pedido:* #{str(order.id)[:8].upper()}\n"
+                    f"👤 *Cliente:* {order.customer_name}\n"
+                    f"📞 *Teléfono:* {order.customer_phone}\n"
+                    f"🛵 *Tipo:* {order.fulfillment_type.value.upper()}\n"
+                    f"🍲 *Platos:* {items_summary}\n"
+                    f"💰 *Total:* S/ {order.total}\n"
+                    f"💳 *Pago:* {order.payment_method.value.upper()}\n\n"
+                    f"Estado: CONFIRMADO"
+                )
+                try:
+                    await self._sender.send_text(to=recipient, body=text)
+                    logger.info("staff_order_notification_sent", recipient=recipient, order_id=str(order.id))
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("staff_order_notification_failed", recipient=recipient, error=str(exc))
+
+
 
     async def get_order_status(self, *, customer_id: UUID, order_id: UUID | None = None) -> OrderResult:
         order = await (self._orders.get(order_id=order_id, customer_id=customer_id) if order_id

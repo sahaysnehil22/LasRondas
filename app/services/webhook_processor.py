@@ -18,6 +18,9 @@ class WebhookProcessor:
         conversation: ConversationOrchestrator | None = None, sender: WhatsAppMessageSender | None = None,
         payment_service: PaymentService | None = None,
         feedback_service: Any = None,
+        operational_service: Any = None,
+        reservation_service: Any = None,
+        settings: Any = None,
     ) -> None:
         self._events = events
         self._customers = customers
@@ -25,6 +28,9 @@ class WebhookProcessor:
         self._sender = sender
         self._payment_service = payment_service
         self._feedback_service = feedback_service
+        self._operational_service = operational_service
+        self._reservation_service = reservation_service
+        self._settings = settings
 
     async def process(self, event: NormalizedWebhookEvent) -> bool:
         """Claims the provider event before any durable customer/session mutation."""
@@ -37,6 +43,27 @@ class WebhookProcessor:
         try:
             if event.incoming_message:
                 incoming = event.incoming_message
+                
+                # Check for administrative staff WhatsApp commands
+                if incoming.text and self._settings and self._settings.effective_staff_whatsapp_recipient:
+                    clean_in = "".join(c for c in incoming.whatsapp_id if c.isdigit())
+                    clean_staff = "".join(c for c in self._settings.effective_staff_whatsapp_recipient if c.isdigit())
+                    if clean_in and clean_staff and clean_in == clean_staff:
+                        cmd = incoming.text.strip().upper()
+                        if ("MODO OCUPADO" in cmd or "BUSY ON" in cmd) and self._operational_service:
+                            await self._operational_service.enable_busy_mode()
+                            if self._sender:
+                                await self._sender.send_text(to=incoming.whatsapp_id, body="✅ *MODO OCUPADO ACTIVADO*. Se informará demoras a los clientes.")
+                            await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                            return True
+                        if ("MODO NORMAL" in cmd or "BUSY OFF" in cmd) and self._operational_service:
+                            await self._operational_service.disable_busy_mode()
+                            if self._sender:
+                                await self._sender.send_text(to=incoming.whatsapp_id, body="✅ *MODO NORMAL ACTIVADO*. El restaurante opera con normalidad.")
+                            await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                            return True
+
+
                 customer = await self._customers.upsert_customer(
                     whatsapp_id=incoming.whatsapp_id,
                     customer_name=incoming.customer_name,
@@ -49,6 +76,7 @@ class WebhookProcessor:
                     customer_id=customer.id,
                     changes={"last_message_at": incoming.occurred_at.isoformat()},
                 )
+
                 if incoming.message_type.value == "text":
                     # Check active feedback context before passing to Groq conversation
                     handled_feedback = False

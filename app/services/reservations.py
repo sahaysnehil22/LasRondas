@@ -88,7 +88,8 @@ class ReservationService:
             id=uuid4(),
             customer_id=customer_id,
             rubro=request.rubro,
-            customer_name=request.customer_name.strip(),
+            customer_name=request.customer_name.strip() if (request.customer_name and request.customer_name.strip()) else "Cliente WhatsApp",
+
             customer_phone=request.customer_phone or "",
             reservation_date=request.reservation_date,
             reservation_time=request.reservation_time,

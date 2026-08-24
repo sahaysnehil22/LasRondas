@@ -29,10 +29,28 @@ class PaymentResult(BaseModel):
     updated_at: datetime
 
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.text import normalize_text
+
+
 class PaymentInstructionsInput(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     payment_method: PaymentMethod | None = None
+
+    @field_validator("payment_method", mode="before")
+    @classmethod
+    def parse_payment_method(cls, value: object) -> object:
+        if isinstance(value, str):
+            val = normalize_text(value)
+            if "efectiv" in val or "cash" in val:
+                return PaymentMethod.CASH
+            if "transfer" in val or "banc" in val:
+                return PaymentMethod.BANK_TRANSFER
+            if "yape" in val or "plin" in val:
+                return PaymentMethod.YAPE
+        return value
 
 
 class PaymentInstructionsResult(BaseModel):
@@ -51,6 +69,20 @@ class PaymentProofInput(BaseModel):
     order_id: UUID | None = None
     payment_method: PaymentMethod | None = None
     payment_reference: str | None = Field(default=None, max_length=200)
+
+    @field_validator("payment_method", mode="before")
+    @classmethod
+    def parse_payment_method(cls, value: object) -> object:
+        if isinstance(value, str):
+            val = normalize_text(value)
+            if "efectiv" in val or "cash" in val:
+                return PaymentMethod.CASH
+            if "transfer" in val or "banc" in val:
+                return PaymentMethod.BANK_TRANSFER
+            if "yape" in val or "plin" in val:
+                return PaymentMethod.YAPE
+        return value
+
 
 
 class PaymentProofResult(BaseModel):

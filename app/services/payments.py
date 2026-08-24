@@ -186,11 +186,20 @@ class PaymentService:
         msg = f"ALERTA PAGO: Nuevo comprobante recibido para pedido {order_ref}. Cliente: {cust_info}. Monto: S/{payment.amount}. Método: {payment.payment_method.value.upper()}. Pendiente de revisión en el sistema staff."
         try:
             await self._sender.send_text(to=recipient, body=msg)
+            if payment.proof_media_id:
+                await self._sender.send_media(
+                    to=recipient, media_type="image", media_id=payment.proof_media_id, caption=f"Comprobante Pedido {order_ref}"
+                )
+            elif payment.proof_media_path:
+                await self._sender.send_media(
+                    to=recipient, media_type="image", link=payment.proof_media_path, caption=f"Comprobante Pedido {order_ref}"
+                )
             logger.info("staff_payment_notification_sent", recipient=recipient, order_id=str(order.id), payment_id=str(payment.id))
             return True
         except Exception as exc:  # noqa: BLE001
             logger.warning("staff_payment_notification_failed", recipient=recipient, error=str(exc))
             return False
+
 
 
     async def approve_payment(

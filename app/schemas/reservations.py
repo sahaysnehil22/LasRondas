@@ -37,7 +37,8 @@ class CreateReservationInput(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
-    customer_name: str = Field(min_length=1, max_length=120)
+    customer_name: str | None = Field(default=None, max_length=120)
+
     customer_phone: str | None = Field(default=None, max_length=30)
     reservation_date: str = Field(min_length=8, max_length=10)
     reservation_time: str = Field(min_length=4, max_length=8)
