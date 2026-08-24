@@ -236,11 +236,15 @@ def create_phase7_tool_registry(
     payments: PaymentToolOperations,
     reservations: ReservationToolOperations,
     operational: OperationalToolOperations,
+    delivery: DeliveryToolOperations | None = None,
 ) -> ToolRegistry:
     registry = create_phase6_tool_registry(operations, cart, orders, payments, reservations)
     registry.register("get_operational_status", "Get authoritative restaurant operational status (normal or busy mode).", OperationalStatusInput, operational.get_operational_status)
     registry.register("request_staff_assistance", "Request human staff assistance for special requests, issues, or complex inquiries.", StaffAssistanceInput, operational.request_staff_assistance)
+    if delivery is not None:
+        registry.register("resolve_delivery_zone", "Identify Huamanga delivery zone and fee for a customer address or landmark.", ResolveDeliveryZoneInput, delivery.resolve_delivery_zone)
     return registry
+
 
 
 async def _value(value: Any) -> Any:

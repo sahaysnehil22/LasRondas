@@ -20,6 +20,7 @@ from app.services.payments import PaymentService
 from app.services.reservations import ReservationService
 from app.services.whatsapp import WhatsAppMessageSender
 from app.tools.cart import CartToolOperations
+from app.tools.delivery import DeliveryToolOperations
 from app.tools.menu import MenuToolOperations
 from app.tools.operational import OperationalToolOperations
 from app.tools.orders import OrderToolOperations
@@ -62,11 +63,13 @@ REGLAS DE DIRECCIÓN Y CONSULTA DE DELIVERY:
 REGLAS DE NÚMERO DE TELÉFONO, CONFIRMACIÓN Y CHECKOUT:
 - El cliente ya está chateando desde su número de WhatsApp. Nunca le pidas su número de teléfono por separado durante el pedido o checkout a menos que el cliente indique explícitamente que desea registrar un número diferente.
 - ANTES DE SOLICITAR EL PAGO: Presenta siempre un resumen completo y claro del pedido (platos, cantidades, precios unitarios, tipo de entrega [delivery 🛵 o recojo 🍽️], tarifa de envío si aplica, y monto total a pagar) y solicita confirmación explícita al cliente.
-- CUANDO EL CLIENTE CONFIRME (diga "sí", "confirmo", o acepte el resumen): DEBES EJECUTAR INMEDIATAMENTE la herramienta create_order con confirmed=True para guardar el pedido en la base de datos y notificar al restaurante. NUNCA respondas que el pedido fue registrado o confirmado sin haber ejecutado la herramienta create_order.
-- DESPUÉS DE RECIBIR EL COMPROBANTE DE PAGO:
-
+- CUANDO EL CLIENTE CONFIRME EL PEDIDO (diga "sí", "confirmo", o acepte el resumen):
+  1. DEBES EJECUTAR INMEDIATAMENTE la herramienta create_order con confirmed=True para guardar el pedido en la base de datos y notificar al restaurante.
+  2. INMEDIATAMENTE DESPUÉS DE REGISTRAR EL PEDIDO: Ejecuta get_payment_instructions con el método de pago seleccionado (YAPE, BANK_TRANSFER, CASH) para mostrar los datos de pago (ej. número de Yape) y pedirle al cliente que envíe la foto o captura del comprobante por aquí. NUNCA indiques que el pedido ya fue pagado o entregado antes de que el cliente haya enviado su comprobante de pago.
+- DESPUÉS DE RECIBIR LA FOTO / CAPTURA DEL COMPROBANTE DE PAGO (submit_payment_proof):
   * Si es DELIVERY: Confirma la recepción del pago e indica que el pedido será entregado en su dirección en aproximadamente 30-45 minutos. (Ejemplo: "¡Muchas gracias! 🙌 Hemos recibido tu pago. Tu pedido #ORD-XXXX será enviado a [Dirección/Barrio] en 30-45 minutos. 🛵💨").
   * Si es RECOJO EN LOCAL: Confirma la recepción del pago e indica que el pedido estará listo en aproximadamente 30 minutos para recoger en nuestro local. (Ejemplo: "¡Muchas gracias! 🙌 Hemos recibido tu pago. Tu pedido #ORD-XXXX estará listo en 30 minutos. ¡Te esperamos con gusto en nuestro local de Las Rondas en Huamanga! 🍽️✨").
+
 - Reutiliza siempre los datos que el cliente ya proporcionó (platos, zona, rubro) y no repitas preguntas que ya fueron respondidas en la conversación.
 
 REGLAS DE PROMOCIONES:
@@ -127,6 +130,16 @@ class ConversationOrchestrator:
             and self._reservation_service is not None
             and self._operational_service is not None
         ):
+            delivery_ops = (
+                DeliveryToolOperations(
+                    self._order_service._delivery_zone_service,
+                    cart_service=self._cart_service,
+                    customer_id=customer.id,
+                )
+                if (self._order_service and getattr(self._order_service, "_delivery_zone_service", None))
+                else None
+            )
+
             tools = create_phase7_tool_registry(
                 self._menu_operations,
                 CartToolOperations(self._cart_service, customer.id),
@@ -134,7 +147,9 @@ class ConversationOrchestrator:
                 PaymentToolOperations(self._payment_service, customer.id),
                 ReservationToolOperations(self._reservation_service, customer.id),
                 OperationalToolOperations(self._operational_service, customer.id),
+                delivery=delivery_ops,
             )
+
         elif (
             self._cart_service is not None
             and self._order_service is not None
