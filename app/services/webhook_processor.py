@@ -107,7 +107,7 @@ class WebhookProcessor:
                             if match and self._order_service:
                                 order = await self._order_service.get_order_by_number(int(match.group(1)))
                             elif self._payment_service and self._order_service:
-                                pending_payments = await self._payment_service._payments.list_pending_approval()
+                                pending_payments = await self._payment_service._payments.list_pending_reviews()
                                 if pending_payments:
                                     latest_payment = pending_payments[0]
                                     order = await self._order_service._orders.get(order_id=latest_payment.order_id, customer_id=latest_payment.customer_id)
@@ -138,7 +138,7 @@ class WebhookProcessor:
                             if match and self._order_service:
                                 order = await self._order_service.get_order_by_number(int(match.group(1)))
                             elif self._payment_service and self._order_service:
-                                pending_payments = await self._payment_service._payments.list_pending_approval()
+                                pending_payments = await self._payment_service._payments.list_pending_reviews()
                                 if pending_payments:
                                     latest_payment = pending_payments[0]
                                     order = await self._order_service._orders.get(order_id=latest_payment.order_id, customer_id=latest_payment.customer_id)
