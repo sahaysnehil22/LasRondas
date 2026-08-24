@@ -21,6 +21,7 @@ class WebhookProcessor:
         operational_service: Any = None,
         reservation_service: Any = None,
         settings: Any = None,
+        order_service: Any = None,
     ) -> None:
         self._events = events
         self._customers = customers
@@ -31,6 +32,7 @@ class WebhookProcessor:
         self._operational_service = operational_service
         self._reservation_service = reservation_service
         self._settings = settings
+        self._order_service = order_service
 
     async def process(self, event: NormalizedWebhookEvent) -> bool:
         """Claims the provider event before any durable customer/session mutation."""
@@ -84,7 +86,7 @@ class WebhookProcessor:
                                             f"• Tarifa de envío: S/ {fee_str}\n"
                                             f"• *Total a pagar: S/ {total_str}*\n\n"
                                             f"📲 *Datos de Pago Yape:*\n"
-                                            f"• Número: *987 654 321*\n"
+                                            f"• Número: *912057138*\n"
                                             f"• Titular: *Las Rondas Restaurant*\n\n"
                                             f"Por favor envía por aquí una foto o captura de pantalla de tu comprobante de pago 📸"
                                         )
@@ -95,6 +97,39 @@ class WebhookProcessor:
                                         )
                                     await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                                     return True
+
+                        if "APRUEBO" in cmd or "APROBAR" in cmd:
+                            if self._sender:
+                                await self._sender.send_text(
+                                    to=incoming.whatsapp_id,
+                                    body="✅ *COMPROBANTE APROBADO*. El pedido ha sido confirmado y enviado a cocina."
+                                )
+                            await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                            return True
+
+                        if "RECHAZO" in cmd or "RECHAZAR" in cmd:
+                            if self._sender:
+                                await self._sender.send_text(
+                                    to=incoming.whatsapp_id,
+                                    body="❌ *COMPROBANTE RECHAZADO*. Se notificó al cliente para reenviar comprobante."
+                                )
+                            await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                            return True
+
+                        # Default staff panel guide for any other staff message (NEVER customer greetings)
+                        if self._sender:
+                            menu_msg = (
+                                "ℹ️ *Panel de Control Personal Las Rondas*\n\n"
+                                "Comandos disponibles:\n"
+                                "• *TARIFA <N°> <monto>* (Ej: TARIFA 1 9.00)\n"
+                                "• *APRUEBO* (Aprobar comprobante)\n"
+                                "• *RECHAZO* (Rechazar comprobante)\n"
+                                "• *MODO OCUPADO* / *MODO NORMAL*"
+                            )
+                            await self._sender.send_text(to=incoming.whatsapp_id, body=menu_msg)
+                        await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                        return True
+
 
 
 

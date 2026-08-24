@@ -221,8 +221,9 @@ async def lifespan(app: FastAPI):
     app.state.feedback_service = feedback_service
     app.state.job_queue = job_queue
     app.state.webhook_processor = WebhookProcessor(
-        repository, repository, conversation, sender, payment_service, feedback_service, operational_service, reservation_service, settings
+        repository, repository, conversation, sender, payment_service, feedback_service, operational_service, reservation_service, settings, order_service
     )
+
 
 
 
