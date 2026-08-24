@@ -264,6 +264,12 @@ class OrderService:
         await self._trigger_reporting(row)
         return row
 
+    async def update_status(self, *, order_id: UUID, status: OrderStatus) -> OrderResult:
+        row = await self._orders.update_status(order_id=order_id, status=status)
+        await self._trigger_reporting(row)
+        return row
+
+
 
     async def get_order_by_number(self, order_number: int) -> OrderResult | None:
         return await self._orders.get_by_number(order_number=order_number)

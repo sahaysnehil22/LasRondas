@@ -145,6 +145,8 @@ class WebhookProcessor:
                                     order = await self._order_service._orders.get(order_id=latest_payment.order_id, customer_id=latest_payment.customer_id)
 
                             if self._sender and order:
+                                if self._order_service:
+                                    await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.REJECTED)
                                 cust = await self._customers.get_customer(order.customer_id)
                                 cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
                                 cust_msg = (
@@ -152,6 +154,7 @@ class WebhookProcessor:
                                     "Por favor reenvía una foto o captura clara de tu comprobante de Yape por aquí para poder procesar tu pedido. 📲"
                                 )
                                 await self._sender.send_text(to=cust_whatsapp_id, body=cust_msg)
+
 
                             if self._sender:
                                 await self._sender.send_text(
