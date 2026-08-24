@@ -248,13 +248,14 @@ class OrderService:
         subtotal = existing.subtotal if existing else Decimal("0.00")
         total = (subtotal + fee).quantize(PENNY, rounding=ROUND_HALF_UP)
         row = await self._orders.update_fee_and_total(order_id=order_id, delivery_fee=fee, total=total)
-        await self._export_to_reporting(row)
+        await self._trigger_reporting(row)
         return row
 
     async def update_payment_status(self, *, order_id: UUID, payment_status: PaymentStatus) -> OrderResult:
         row = await self._orders.update_payment_status(order_id=order_id, payment_status=payment_status)
-        await self._export_to_reporting(row)
+        await self._trigger_reporting(row)
         return row
+
 
     async def get_order_by_number(self, order_number: int) -> OrderResult | None:
         return await self._orders.get_by_number(order_number=order_number)
