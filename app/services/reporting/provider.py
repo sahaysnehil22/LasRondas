@@ -69,8 +69,11 @@ class GoogleSheetsReportingProvider(ReportingProvider):
 
             raw_json = sa_json.get_secret_value() if hasattr(sa_json, "get_secret_value") else str(sa_json)
             info = json.loads(raw_json)
+            if isinstance(info, dict) and "private_key" in info and isinstance(info["private_key"], str):
+                info["private_key"] = info["private_key"].replace("\\n", "\n")
             creds = Credentials.from_service_account_info(info, scopes=self.SCOPES)
             return gspread.authorize(creds)
+
         except Exception as exc:  # noqa: BLE001
             logger.warning("google_sheets_client_init_failed", error=str(exc))
             return None

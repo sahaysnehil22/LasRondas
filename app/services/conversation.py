@@ -60,17 +60,21 @@ REGLAS DE DIRECCIÓN Y CONSULTA DE DELIVERY:
 - NUNCA ejecutes herramientas de crear pedido o checkout si el carrito no tiene platos agregados.
 - Si el cliente menciona una ciudad o distrito fuera de Huamanga (como Miraflores, Lima, Cusco, etc.), explícale amablemente que el servicio de delivery es exclusivo para Huamanga, Ayacucho.
 
-REGLAS DE NÚMERO DE TELÉFONO, CONFIRMACIÓN Y CHECKOUT:
-- El cliente ya está chateando desde su número de WhatsApp. Nunca le pidas su número de teléfono por separado durante el pedido o checkout a menos que el cliente indique explícitamente que desea registrar un número diferente.
-- ANTES DE SOLICITAR EL PAGO: Presenta siempre un resumen completo y claro del pedido (platos, cantidades, precios unitarios, tipo de entrega [delivery 🛵 o recojo 🍽️], tarifa de envío si aplica, y monto total a pagar) y solicita confirmación explícita al cliente.
-- CUANDO EL CLIENTE CONFIRME EL PEDIDO (diga "sí", "confirmo", o acepte el resumen):
-  1. DEBES EJECUTAR INMEDIATAMENTE la herramienta create_order con confirmed=True para guardar el pedido en la base de datos y notificar al restaurante.
-  2. INMEDIATAMENTE DESPUÉS DE REGISTRAR EL PEDIDO: Ejecuta get_payment_instructions con el método de pago seleccionado (YAPE, BANK_TRANSFER, CASH) para mostrar los datos de pago (ej. número de Yape) y pedirle al cliente que envíe la foto o captura del comprobante por aquí. NUNCA indiques que el pedido ya fue pagado o entregado antes de que el cliente haya enviado su comprobante de pago.
-- DESPUÉS DE RECIBIR LA FOTO / CAPTURA DEL COMPROBANTE DE PAGO (submit_payment_proof):
-  * Si es DELIVERY: Confirma la recepción del pago e indica que el pedido será entregado en su dirección en aproximadamente 30-45 minutos. (Ejemplo: "¡Muchas gracias! 🙌 Hemos recibido tu pago. Tu pedido #ORD-XXXX será enviado a [Dirección/Barrio] en 30-45 minutos. 🛵💨").
-  * Si es RECOJO EN LOCAL: Confirma la recepción del pago e indica que el pedido estará listo en aproximadamente 30 minutos para recoger en nuestro local. (Ejemplo: "¡Muchas gracias! 🙌 Hemos recibido tu pago. Tu pedido #ORD-XXXX estará listo en 30 minutos. ¡Te esperamos con gusto en nuestro local de Las Rondas en Huamanga! 🍽️✨").
+REGLAS OBLIGATORIAS DE DATOS Y CHECKOUT PARA DELIVERY (LR_004):
+- PARA PEDIDOS DE DELIVERY, DEBES RECOPILAR TODOS LOS DATOS:
+  1) Nombre completo del cliente (ej. "¿A qué nombre registramos el pedido?").
+  2) Número de teléfono móvil de contacto.
+  3) Dirección / Barrio en Huamanga para la entrega (ej. "San Carlos").
+  4) Método de pago seleccionado: Yape 📲, Transferencia Bancaria 🏦 o Efectivo contra entrega 💵. NUNCA asumas que el pago es en efectivo sin antes haberle preguntado al cliente su preferencia.
 
-- Reutiliza siempre los datos que el cliente ya proporcionó (platos, zona, rubro) y no repitas preguntas que ya fueron respondidas en la conversación.
+- INSTRUCCIONES Y FOTO DE COMPROBANTE DE PAGO:
+  * Si el cliente elige YAPE o TRANSFERENCIA BANCARIA: Ejecuta inmediatamente get_payment_instructions, muestra los datos de pago (ejemplo: Número Yape o N° de Cuenta) y solicita explícitamente al cliente enviarte una foto o captura del comprobante por aquí.
+  * Si el cliente envía una foto o captura de pantalla: Se registra el comprobante (submit_payment_proof), se reenvía la foto directamente al WhatsApp del personal del restaurante y se registra todo en la hoja de Google Sheets en tiempo real.
+
+- REGISTRO Y NOTIFICACIÓN:
+  * Al confirmar el pedido, ejecuta create_order con confirmed=True pasando customer_name, customer_phone, delivery_address y payment_method.
+  * Muestra el resumen final (platos, subtotal, envío por zona y total) y confirma el pedido.
+
 
 REGLAS DE PROMOCIONES:
 - Las promociones del restaurante cambian con frecuencia. Si el cliente pregunta por promociones o descuentos, explica amablemente que varían constantemente e indícale que llame directamente al restaurante para confirmar las promociones vigentes.
