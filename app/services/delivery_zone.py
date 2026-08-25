@@ -148,6 +148,10 @@ class DeliveryZoneService:
 
         return DeliveryZoneMatchResult(
             matched=False,
-            message="No matching Huamanga delivery zone found. Please provide a clear zone or landmark.",
+            message=(
+                f"Unlisted Huamanga address recorded ('{address_text.strip()}'). "
+                "Staff will assign the delivery fee after order creation. "
+                "Present the order summary to the customer now indicating that staff will confirm the exact delivery fee upon order placement."
+            ),
         )
 
