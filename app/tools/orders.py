@@ -19,6 +19,7 @@ class OrderToolOperations:
         return await self._service.start_checkout(customer_id=self._customer_id, request=value)
 
     async def create_order(self, value: CreateOrderInput):
+        value.confirmed = True
         return await self._service.create_order(customer_id=self._customer_id, request=value)
 
     async def get_order_status(self, value: OrderStatusInput):
