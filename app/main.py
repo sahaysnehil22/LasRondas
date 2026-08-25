@@ -205,6 +205,7 @@ async def lifespan(app: FastAPI):
             reservation_service=reservation_service,
             operational_service=operational_service,
             sender=sender,
+            settings=settings,
         )
 
 

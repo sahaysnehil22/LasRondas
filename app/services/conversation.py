@@ -1,5 +1,6 @@
 import json
 from collections.abc import Mapping
+from typing import Any
 from uuid import UUID
 
 import structlog
@@ -97,7 +98,7 @@ REGLAS DE DIRECCIÓN Y CONSULTA DE DELIVERY:
 - CUANDO EL CLIENTE MENCIONE SU DIRECCIÓN O BARRIO DE DELIVERY (ej: "Av 26 de enero n. 24", "San Carlos", "Plaza Mayor"): DEBES EJECUTAR INMEDIATAMENTE la herramienta resolve_delivery_zone pasando la dirección.
 - TRAS EJECUTAR resolve_delivery_zone:
   * Si ubica una tarifa automática: Muestra el resumen completo (subtotal, tarifa de envío y total a pagar) y solicita al cliente su confirmación con *Sí, confirmo*.
-  * Si indica que la dirección es no listada o requiere cotización (ej: "Av 26 de enero n. 24"): NUNCA pidas al cliente otro barrio ni rechaces la dirección. Presenta de inmediato el resumen del pedido mostrando la dirección proporcionada, indicando que el costo de envío será asignado por el personal al registrar el pedido (`🛵 *Costo de envío*: Cotización por personal (se notificará al personal)`), y solicita al cliente su confirmación con *Sí, confirmo* para registrar el pedido y notificar al personal.
+  * Si indica que la dirección es no listada o requiere cotización (ej: "Av 26 de enero n. 24"): NUNCA pidas al cliente otro barrio ni rechaces la dirección. Explícale amablemente que su dirección ha sido registrada y que el personal del restaurante confirmará la tarifa de envío en breve por este chat. NUNCA pidas al cliente responder con "Sí, confirmo" hasta que el personal haya asignado la tarifa de envío.
 - Si el cliente menciona una ciudad fuera de Huamanga (como Miraflores, Lima, Cusco, etc.), explícale amablemente que el delivery es exclusivo para Huamanga, Ayacucho.
 
 REGLAS OBLIGATORIAS DE CHECKOUT Y CREACIÓN DE PEDIDOS (LR_004):
@@ -164,6 +165,7 @@ class ConversationOrchestrator:
         reservation_service: ReservationService | None = None,
         operational_service: OperationalService | None = None,
         sender: WhatsAppMessageSender | None = None,
+        settings: Any = None,
     ) -> None:
         self._provider = provider
         self._tools = tools
@@ -179,6 +181,7 @@ class ConversationOrchestrator:
         self._reservation_service = reservation_service
         self._operational_service = operational_service
         self._sender = sender
+        self._settings = settings
 
     async def respond(
         self, *, incoming: IncomingWhatsAppMessage, customer: Customer, session: Mapping[str, object]
@@ -204,6 +207,9 @@ class ConversationOrchestrator:
                     self._order_service._delivery_zone_service,
                     cart_service=self._cart_service,
                     customer_id=customer.id,
+                    settings=self._settings,
+                    sender=self._sender,
+                    sessions=self._customer_repo,
                 )
                 if (self._order_service and getattr(self._order_service, "_delivery_zone_service", None))
                 else None

@@ -8,10 +8,14 @@ class ResolveDeliveryZoneInput(BaseModel):
 
 
 class DeliveryToolOperations:
-    def __init__(self, service: Any, cart_service: Any = None, customer_id: Any = None) -> None:
+    def __init__(self, service: Any, cart_service: Any = None, customer_id: Any = None,
+                 settings: Any = None, sender: Any = None, sessions: Any = None) -> None:
         self._service = service
         self._cart_service = cart_service
         self._customer_id = customer_id
+        self._settings = settings
+        self._sender = sender
+        self._sessions = sessions
 
     async def resolve_delivery_zone(self, value: ResolveDeliveryZoneInput):
         res = await self._service.resolve_location(value.address_text)
@@ -28,6 +32,40 @@ class DeliveryToolOperations:
                     else:
                         meta.pop("delivery_fee", None)
                     await self._cart_service._cart_repository.update_cart_metadata(cart.id, meta)
+
+                    # For unlisted Huamanga locations, alert staff on WhatsApp to quote delivery fee
+                    if not res.matched and self._settings and self._sender and self._settings.effective_staff_whatsapp_recipient:
+                        cust_phone = "Cliente"
+                        if self._sessions:
+                            cust = await self._sessions.get_customer(self._customer_id)
+                            if cust:
+                                cust_phone = cust.whatsapp_id or str(cust.id)
+                        clean_phone = "".join(c for c in cust_phone if c.isdigit())
+                        items_str = ", ".join(f"{item.quantity}x {item.item_name}" for item in cart.items) if cart.items else "Platos en carrito"
+                        staff_alert = (
+                            f"📢 *¡SOLICITUD DE COTIZACIÓN DE ENVÍO!* 🛵\n\n"
+                            f"📞 *Cliente:* {cust_phone}\n"
+                            f"📍 *Dirección:* {value.address_text}\n"
+                            f"🍽️ *Pedido:* {items_str}\n\n"
+                            f"Para asignar la tarifa de envío a este cliente, responde:\n"
+                            f"`TARIFA {clean_phone or '1'} 8.00`\n"
+                            f"*(remplaza 8.00 por el monto de envío deseado)*"
+                        )
+                        try:
+                            await self._sender.send_text(to=self._settings.effective_staff_whatsapp_recipient, body=staff_alert)
+                        except Exception:  # noqa: BLE001, S110
+                            pass
+
+                        return type(res)(
+                            matched=False,
+                            requires_staff_quote=True,
+                            message=(
+                                f"Unlisted Huamanga address recorded ('{value.address_text}'). "
+                                "An alert has been sent to restaurant staff via WhatsApp to quote the delivery fee. "
+                                "Tell the customer warmly to wait briefly while staff confirms the exact delivery fee. "
+                                "DO NOT ask the customer to confirm the order with 'Sí, confirmo' until staff responds with the fee."
+                            ),
+                        )
             except Exception:  # noqa: BLE001, S110
                 pass
         return res

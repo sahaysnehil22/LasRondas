@@ -67,16 +67,16 @@ class WebhookProcessor:
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
 
-                        # Handle TARIFA <ORDER_REF> <FEE> command from staff
-                        if "TARIFA" in cmd and self._order_service:
+                        # Handle TARIFA <ORDER_REF_OR_PHONE> <FEE> command from staff
+                        if "TARIFA" in cmd:
                             import re
                             from decimal import Decimal
-                            match = re.search(r"TARIFA\s+#?([a-fA-F0-9]{4,36}|\d+)\s+([\d\.]+)", cmd, re.IGNORECASE)
+                            match = re.search(r"TARIFA\s+#?(\+?\d+|[a-fA-F0-9]{4,36})\s+([\d\.]+)", cmd, re.IGNORECASE)
                             if match:
                                 order_ref_input = match.group(1)
                                 fee = Decimal(match.group(2))
-                                order = await self._order_service.get_order_by_ref(order_ref_input)
-                                if order:
+                                order = await self._order_service.get_order_by_ref(order_ref_input) if self._order_service else None
+                                if order and self._order_service:
                                     updated = await self._order_service.update_delivery_fee(order_id=order.id, delivery_fee=fee)
                                     total_str = f"{updated.total:.2f}"
                                     fee_str = f"{fee:.2f}"
@@ -99,10 +99,50 @@ class WebhookProcessor:
                                             body=f"✅ *TARIFA ASIGNADA*: Se asignó S/ {fee_str} al Pedido {display_id} (Total: S/ {total_str}). Las instrucciones de pago se enviaron al cliente."
                                         )
                                 else:
-                                    if self._sender:
+                                    # Check if order_ref_input is a customer phone number/ID with an active cart
+                                    clean_phone = "".join(c for c in order_ref_input if c.isdigit())
+                                    customer = None
+                                    if self._customers:
+                                        if clean_phone:
+                                            customer = await self._customers.get_by_phone(clean_phone)
+                                        if not customer:
+                                            try:
+                                                customer = await self._customers.get_customer(order_ref_input)
+                                            except Exception:
+                                                customer = None
+
+                                    cart = None
+                                    if customer and self._cart_service:
+                                        cart = await self._cart_service.get_active_cart(customer_id=customer.id)
+
+                                    if cart and self._cart_service:
+                                        meta = dict(cart.metadata or {})
+                                        meta["delivery_fee"] = str(fee)
+                                        await self._cart_service._cart_repository.update_cart_metadata(cart.id, meta)
+                                        fee_str = f"{fee:.2f}"
+                                        total = cart.subtotal + fee
+                                        total_str = f"{total:.2f}"
+                                        addr = meta.get("delivery_address", "Huamanga")
+                                        cust_whatsapp = customer.whatsapp_id or str(customer.id)
+                                        if self._sender:
+                                            cust_msg = (
+                                                f"🛵 *¡EL PERSONAL HA CONFIRMADO TU TARIFA DE ENVÍO!* 🍽️✨\n\n"
+                                                f"📋 *Resumen de tu pedido:*\n"
+                                                f"• *Dirección*: {addr}\n"
+                                                f"• 🛵 *Costo de envío*: S/ {fee_str}\n"
+                                                f"• *Subtotal*: S/ {cart.subtotal:.2f}\n"
+                                                f"• 💰 *Total a pagar*: S/ {total_str}\n\n"
+                                                f"¿Deseas confirmar tu pedido? Por favor responde con ***Sí, confirmo*** para registrarlo. 🍽️✨"
+                                            )
+                                            await self._sender.send_text(to=cust_whatsapp, body=cust_msg)
+                                            await self._sender.send_text(
+                                                to=incoming.whatsapp_id,
+                                                body=f"✅ *TARIFA DE ENVÍO S/ {fee_str} ASIGNADA* al cliente {clean_phone or cust_whatsapp}. Se notificó al cliente para confirmar su pedido."
+                                            )
+                                    elif self._sender:
                                         await self._sender.send_text(
                                             to=incoming.whatsapp_id,
-                                            body=f"⚠️ *PEDIDO NO ENCONTRADO*: No se encontró el Pedido {order_ref_input} en el sistema. Verifica el código de pedido."
+                                            body=f"⚠️ *NO ENCONTRADO*: No se encontró ningún pedido o carrito activo para {order_ref_input}."
                                         )
                                 await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                                 return True
