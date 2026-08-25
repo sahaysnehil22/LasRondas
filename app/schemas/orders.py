@@ -70,7 +70,9 @@ class OrderItemResult(BaseModel):
 
 class OrderResult(BaseModel):
     id: UUID
+    order_number: int | None = None
     customer_id: UUID
+
     cart_id: UUID
     rubro: Rubro
     fulfillment_type: FulfillmentType

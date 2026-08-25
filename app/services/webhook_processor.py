@@ -122,7 +122,8 @@ class WebhookProcessor:
                                 await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.APPROVED)
                                 await self._order_service.update_status(order_id=order.id, status=OrderStatus.CONFIRMED)
 
-                                ord_num_str = f"#{order.order_number}" if order.order_number else ""
+                                num = getattr(order, "order_number", None)
+                                ord_num_str = f"#{num}" if num else ""
                                 if self._sender:
                                     cust = await self._customers.get_customer(order.customer_id)
                                     cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
@@ -158,7 +159,8 @@ class WebhookProcessor:
                             if order:
                                 if self._order_service:
                                     await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.REJECTED)
-                                ord_num_str = f"#{order.order_number}" if order.order_number else ""
+                                num = getattr(order, "order_number", None)
+                                ord_num_str = f"#{num}" if num else ""
                                 if self._sender:
                                     cust = await self._customers.get_customer(order.customer_id)
                                     cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
@@ -171,6 +173,7 @@ class WebhookProcessor:
                                         to=incoming.whatsapp_id,
                                         body=f"❌ *COMPROBANTE RECHAZADO PARA PEDIDO {ord_num_str}*. Se notificó al cliente para reenviar el comprobante."
                                     )
+
                             elif self._sender:
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
