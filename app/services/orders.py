@@ -77,6 +77,9 @@ class OrderService:
             recipient = self._settings.effective_staff_whatsapp_recipient
             if recipient:
                 items_summary = ", ".join(f"{item.quantity}x {item.item_name}" for item in order.items)
+                if order.notes:
+                    items_summary += f"\n📝 *Notas:* {order.notes}"
+
                 if order.fulfillment_type is FulfillmentType.PICKUP:
                     fee_prompt = "🛵 *Tipo:* PICKUP (Recojo en tienda)"
                 elif order.delivery_fee is not None and order.delivery_fee > 0:

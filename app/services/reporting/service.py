@@ -113,6 +113,9 @@ class ReportingService:
             opts = f" ({', '.join(o.name for o in item.selected_options)})" if item.selected_options else ""
             items_parts.append(f"{item.quantity}x {item.item_name}{opts}")
         items_summary = ", ".join(items_parts)
+        if order.notes:
+            items_summary += f" | Notas: {order.notes}"
+
 
         return OrderReportRow(
             order_id=order.id,

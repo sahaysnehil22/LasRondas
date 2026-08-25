@@ -111,9 +111,20 @@ class GoogleSheetsReportingProvider(ReportingProvider):
                 except Exception as exc:  # noqa: BLE001
                     logger.debug("google_sheets_cell_not_found", entity="order", id=str(row.order_id), error=str(exc))
 
+                from zoneinfo import ZoneInfo
+                lima_tz = ZoneInfo("America/Lima")
+                if hasattr(row.created_at, "astimezone"):
+                    dt = row.created_at
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=ZoneInfo("UTC"))
+                    date_str = dt.astimezone(lima_tz).strftime("%Y-%m-%d %H:%M:%S")
+                else:
+                    date_str = str(row.created_at)
+
                 values = [
                     str(row.order_id),
-                    row.created_at.isoformat() if hasattr(row.created_at, "isoformat") else str(row.created_at),
+                    date_str,
+
                     row.customer_name or "",
                     row.customer_phone or "",
                     str(row.rubro) if row.rubro else "",
