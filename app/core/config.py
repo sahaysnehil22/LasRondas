@@ -2,7 +2,7 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AnyHttpUrl, Field, SecretStr
+from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,12 +47,16 @@ class Settings(BaseSettings):
     google_service_account_json: SecretStr | None = None
 
     yape_number: str = "912057138"
-    bank_transfer_details: str | None = (
-        "Titular: Ivan Cavalcanti Paredes\n"
-        "• BCP — Cuenta: 22079783186076 | CCI: 00222017978318607622\n"
-        "• Interbank — Cuenta: 8983369029136 | CCI: 00389801336902913643\n"
-        "• Banco de la Nación — Cuenta: 04-388-137857 | CCI: 0183800438813785794"
+    bank_transfer_details: str | None = Field(
+        default=(
+            "Titular: Ivan Cavalcanti Paredes\n"
+            "• BCP — Cuenta: 22079783186076 | CCI: 00222017978318607622\n"
+            "• Interbank — Cuenta: 8983369029136 | CCI: 00389801336902913643\n"
+            "• Banco de la Nación — Cuenta: 04-388-137857 | CCI: 0183800438813785794"
+        ),
+        validation_alias=AliasChoices('bank_transfer_details', 'banktransfer_details', 'BANKTRANSFER_DETAILS', 'BANK_TRANSFER_DETAILS'),
     )
+
 
 
     pickup_wait_minutes: int = Field(default=30, ge=1)

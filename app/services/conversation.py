@@ -86,7 +86,8 @@ REGLAS OBLIGATORIAS DE DATOS Y CHECKOUT PARA DELIVERY (LR_004):
 
 - INSTRUCCIONES Y FOTO DE COMPROBANTE DE PAGO:
   * Si el cliente elige YAPE: Muestra los datos de Yape (Número Yape: *912057138*, Titular: *Las Rondas Restaurant*).
-  * Si el cliente elige TRANSFERENCIA BANCARIA: Muestra los datos de transferencia bancaria (Titular: *Ivan Cavalcanti Paredes* | BCP Cuenta: *22079783186076* CCI: *00222017978318607622* | Interbank: *8983369029136* | Banco de la Nación: *04-388-137857*). NUNCA muestres el número Yape para Transferencia Bancaria.
+  * Si el cliente elige TRANSFERENCIA BANCARIA o solicita datos bancarios ("bank details"): Muestra SIEMPRE las cuentas bancarias (Titular: *Ivan Cavalcanti Paredes* | BCP Cuenta: *22079783186076* CCI: *00222017978318607622* | Interbank: *8983369029136* | Banco de la Nación: *04-388-137857*). NUNCA (bajo ninguna circunstancia) des el número de Yape (912057138) como número de cuenta bancaria.
+
   * SIEMPRE solicita primero al cliente confirmar el pedido con el texto *Sí, confirmo* ANTES de pedirle que envíe la foto o captura del comprobante.
   * Si el cliente envía una foto o captura de pantalla: Se registra el comprobante (submit_payment_proof), se reenvía la foto directamente al WhatsApp del personal del restaurante y se registra todo en la hoja de Google Sheets en tiempo real.
 
