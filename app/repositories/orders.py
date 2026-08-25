@@ -10,12 +10,14 @@ from app.schemas.orders import OrderResult
 class OrderRepository(Protocol):
     async def get_by_idempotency(self, *, customer_id: UUID, idempotency_key: str) -> OrderResult | None: ...
     async def get(self, *, order_id: UUID, customer_id: UUID) -> OrderResult | None: ...
+    async def get_by_id(self, *, order_id: UUID) -> OrderResult | None: ...
     async def latest(self, *, customer_id: UUID) -> OrderResult | None: ...
     async def create(self, order: OrderResult) -> OrderResult: ...
     async def update_status(self, *, order_id: UUID, status: OrderStatus) -> OrderResult: ...
     async def update_payment_status(self, *, order_id: UUID, payment_status: PaymentStatus) -> OrderResult: ...
     async def update_fee_and_total(self, *, order_id: UUID, delivery_fee: Decimal, total: Decimal) -> OrderResult: ...
     async def get_by_number(self, *, order_number: int) -> OrderResult | None: ...
+
 
 
 
@@ -33,6 +35,12 @@ class InMemoryOrderRepository(OrderRepository):
         async with self._lock:
             order = self.orders.get(order_id)
             return order.model_copy(deep=True) if order and order.customer_id == customer_id else None
+
+    async def get_by_id(self, *, order_id: UUID) -> OrderResult | None:
+        async with self._lock:
+            order = self.orders.get(order_id)
+            return order.model_copy(deep=True) if order else None
+
 
     async def latest(self, *, customer_id: UUID) -> OrderResult | None:
         async with self._lock:
@@ -216,6 +224,20 @@ class SupabaseOrderRepository(OrderRepository):
             raw = res.data if res is not None and hasattr(res, "data") else None
             return self._hydrate(raw) if raw else None
         return await asyncio.to_thread(query)
+
+    async def get_by_id(self, *, order_id: UUID) -> OrderResult | None:
+        def query() -> OrderResult | None:
+            res = (
+                self._client.table("orders")
+                .select("*")
+                .eq("id", str(order_id))
+                .maybe_single()
+                .execute()
+            )
+            raw = res.data if res is not None and hasattr(res, "data") else None
+            return self._hydrate(raw) if raw else None
+        return await asyncio.to_thread(query)
+
 
 
     @staticmethod

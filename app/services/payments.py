@@ -185,11 +185,21 @@ class PaymentService:
         recipient = self._settings.effective_staff_whatsapp_recipient
         if not recipient or not self._sender:
             return False
-        order_ref = f"#{order.order_number}" if getattr(order, "order_number", None) else str(order.id)[:8]
+        order_num = getattr(order, "order_number", None)
+        order_ref = f"#{order_num}" if order_num else str(order.id)[:8]
+        cmd_ref = order_num if order_num else str(order.id)[:8]
         cust_name = getattr(order, "customer_name", "") or "Cliente"
         phone = getattr(order, "customer_phone", "") or ""
         cust_info = f"{cust_name} ({phone})" if phone else cust_name
-        msg = f"ALERTA PAGO: Nuevo comprobante recibido para pedido {order_ref}. Cliente: {cust_info}. Monto: S/{payment.amount}. Método: {payment.payment_method.value.upper()}. Pendiente de revisión en el sistema staff."
+        msg = (
+            f"📸 *ALERTA PAGO: Nuevo comprobante recibido para Pedido {order_ref}*\n\n"
+            f"• Cliente: {cust_info}\n"
+            f"• Monto: S/ {payment.amount:.2f}\n"
+            f"• Método: {payment.payment_method.value.upper()}\n\n"
+            f"💡 *Para responder, envía desde este chat:*\n"
+            f"• **APRUEBO {cmd_ref}** (Aprobar pago)\n"
+            f"• **RECHAZO {cmd_ref}** (Rechazar pago)"
+        )
         try:
             await self._sender.send_text(to=recipient, body=msg)
             if payment.proof_media_id:
@@ -205,6 +215,7 @@ class PaymentService:
         except Exception as exc:  # noqa: BLE001
             logger.warning("staff_payment_notification_failed", recipient=recipient, error=str(exc))
             return False
+
 
 
 
