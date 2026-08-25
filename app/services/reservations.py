@@ -277,16 +277,46 @@ class ReservationService:
         return latest
 
     def _parse_and_validate_datetime(self, date_str: str, time_str: str) -> datetime:
-        try:
-            d = date.fromisoformat(date_str)
-        except ValueError as exc:
-            raise ReservationError("invalid_date", "Formato de fecha inválido. Usa AAAA-MM-DD.") from exc
+        d = None
+        ds = date_str.strip()
+        current_year = datetime.now().year
 
         try:
-            parts = time_str.strip().split(":")
-            t = time(hour=int(parts[0]), minute=int(parts[1]))
-        except Exception as exc:
-            raise ReservationError("invalid_time", "Formato de hora inválido. Usa HH:MM.") from exc
+            d = date.fromisoformat(ds)
+        except ValueError:
+            pass
+
+        if d is None:
+            import re
+            match = re.match(r"^(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})$", ds)
+            if match:
+                d = date(int(match.group(3)), int(match.group(2)), int(match.group(1)))
+            else:
+                match2 = re.match(r"^(\d{1,2})[/\-](\d{1,2})$", ds)
+                if match2:
+                    d = date(current_year, int(match2.group(2)), int(match2.group(1)))
+
+        if d is None:
+            raise ReservationError("invalid_date", f"Formato de fecha inválido ('{date_str}'). Usa AAAA-MM-DD o DD/MM.")
+
+        t = None
+        ts = time_str.strip().lower()
+        import re
+        time_match = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", ts)
+        if time_match:
+            hr = int(time_match.group(1))
+            mn = int(time_match.group(2)) if time_match.group(2) else 0
+            ampm = time_match.group(3)
+            if ampm:
+                if ampm == "pm" and hr < 12:
+                    hr += 12
+                elif ampm == "am" and hr == 12:
+                    hr = 0
+            if 0 <= hr <= 23 and 0 <= mn <= 59:
+                t = time(hour=hr, minute=mn)
+
+        if t is None:
+            raise ReservationError("invalid_time", f"Formato de hora inválido ('{time_str}'). Usa HH:MM o 5 PM.")
 
         try:
             tz = ZoneInfo(self._settings.timezone)

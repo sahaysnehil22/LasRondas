@@ -34,7 +34,11 @@ class ReservationToolOperations:
                 ),
             }
         except ReservationError as exc:
-            raise ValueError(exc.message) from exc
+            return {
+                "ok": False,
+                "error_code": exc.code,
+                "message": exc.message,
+            }
 
     async def get_reservation_status(self, input_data: ReservationStatusInput) -> dict:
         try:
