@@ -209,7 +209,7 @@ class ConversationOrchestrator:
                     customer_id=customer.id,
                     settings=self._settings,
                     sender=self._sender,
-                    sessions=self._customer_repo,
+                    sessions=self._sessions,
                 )
                 if (self._order_service and getattr(self._order_service, "_delivery_zone_service", None))
                 else None
