@@ -47,7 +47,14 @@ class Settings(BaseSettings):
     google_service_account_json: SecretStr | None = None
 
     yape_number: str = "912057138"
-    bank_transfer_details: str | None = None
+    bank_transfer_details: str = (
+        "Titular: Ivan Cavalcanti Paredes\n"
+        "• BCP — Cuenta: 22079783186076 | CCI: 00222017978318607622\n"
+        "• Interbank — Cuenta: 8983369029136 | CCI: 00389801336902913643\n"
+        "• Banco de la Nación — Cuenta: 04-388-137857 | CCI: 0183800438813785794"
+    )
+
+
     pickup_wait_minutes: int = Field(default=30, ge=1)
     busy_delay_minutes: int = Field(default=60, ge=0)
     order_change_window_minutes: int = Field(default=5, ge=0)
