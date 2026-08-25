@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     google_service_account_json: SecretStr | None = None
 
     yape_number: str = "912057138"
-    bank_transfer_details: str = (
+    bank_transfer_details: str | None = (
         "Titular: Ivan Cavalcanti Paredes\n"
         "• BCP — Cuenta: 22079783186076 | CCI: 00222017978318607622\n"
         "• Interbank — Cuenta: 8983369029136 | CCI: 00389801336902913643\n"
