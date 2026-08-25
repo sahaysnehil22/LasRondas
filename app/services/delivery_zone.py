@@ -1,4 +1,4 @@
-from app.core.text import normalize_text
+from app.core.text import normalize_quechua_spanish, normalize_text
 from app.models.delivery_zone import DeliveryZone
 from app.repositories.delivery_zone import DeliveryZoneRepository
 from app.schemas.delivery_zone import DeliveryZoneMatchResult, DeliveryZoneResult
@@ -21,6 +21,7 @@ class DeliveryZoneService:
             )
 
         norm_address = normalize_text(address_text)
+        quechua_address = normalize_quechua_spanish(address_text)
 
         # Check for explicit outside-Huamanga keywords
         words = set(norm_address.split())
@@ -33,23 +34,67 @@ class DeliveryZoneService:
 
         zones = await self._repo.list_all()
 
-        # Step 1: Strong keyword / alias matching
+        # Step 1: Strong keyword / alias matching (using standard & Quechua phoneme normalizers)
         exact_matches: list[DeliveryZone] = []
         for zone in zones:
-            # Check exact match or full alias inclusion in norm_address
-            if zone.normalized_name in norm_address:
+            z_norm = zone.normalized_name
+            z_quechua = normalize_quechua_spanish(zone.name)
+            
+            # Match against normalized name or Quechua phoneme representation
+            if z_norm in norm_address or (len(z_quechua) >= 4 and z_quechua in quechua_address):
                 exact_matches.append(zone)
                 continue
             for alias in zone.aliases:
-                if alias in norm_address:
+                a_quechua = normalize_quechua_spanish(alias)
+                if alias in norm_address or (len(a_quechua) >= 4 and a_quechua in quechua_address):
                     exact_matches.append(zone)
                     break
 
         # Remove duplicates while preserving order
         unique_matches = list({z.id: z for z in exact_matches}.values())
 
+        # If matching a rural area, mark requires_staff_quote
+        for i, z in enumerate(unique_matches):
+            if z.ambito == "rural":
+                unique_matches[i] = z.model_copy(update={"requires_staff_quote": True, "apto_cotizacion_auto": False})
+
         if len(unique_matches) == 1:
             z = unique_matches[0]
+
+            # Check if location has ambiguity group (e.g. Continental, Penal, Licenciados)
+            if z.grupo_ambiguo:
+                group_candidates = [
+                    DeliveryZoneResult(
+                        id=cand.id,
+                        name=cand.name,
+                        fee=cand.fee,
+                        fee_range_display=cand.fee_range_display,
+                        requires_staff_quote=cand.requires_staff_quote,
+                    )
+                    for cand in zones if cand.grupo_ambiguo == z.grupo_ambiguo
+                ]
+                if len(group_candidates) > 1:
+                    return DeliveryZoneMatchResult(
+                        matched=False,
+                        ambiguous=True,
+                        candidates=group_candidates,
+                        message=f"La ubicación '{z.name}' tiene múltiples sedes o referencias en Huamanga. Por favor especifica cuál es tu ubicación exacta.",
+                    )
+
+            if z.ambito == "rural" or z.requires_staff_quote:
+                res = DeliveryZoneResult(
+                    id=z.id,
+                    name=z.name,
+                    fee=z.fee,
+                    fee_range_display=z.fee_range_display,
+                    requires_staff_quote=True,
+                )
+                return DeliveryZoneMatchResult(
+                    matched=True,
+                    zone=res,
+                    message=f"Ubicación identificada: {z.name} (zona rural/especial). El personal de Las Rondas confirmará la tarifa de envío.",
+                )
+
             res = DeliveryZoneResult(
                 id=z.id,
                 name=z.name,
@@ -65,7 +110,7 @@ class DeliveryZoneService:
             )
 
         if len(unique_matches) > 1:
-            # If one match is longer/more specific (e.g. "puente enace" vs "enace" or "mollepata 2" vs "mollepata 1"), prefer longer match
+            # If one match is longer/more specific (e.g. "puente enace" vs "enace"), prefer longer match
             sorted_by_length = sorted(unique_matches, key=lambda item: len(item.normalized_name), reverse=True)
             top = sorted_by_length[0]
             second = sorted_by_length[1]
@@ -83,7 +128,6 @@ class DeliveryZoneService:
                     zone=res,
                     message=f"Delivery zone identified: {top.name} ({fee_desc}). Present the order summary with this delivery fee to the customer now.",
                 )
-
 
             candidates = [
                 DeliveryZoneResult(
@@ -106,3 +150,4 @@ class DeliveryZoneService:
             matched=False,
             message="No matching Huamanga delivery zone found. Please provide a clear zone or landmark.",
         )
+

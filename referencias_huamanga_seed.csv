@@ -1,0 +1,89 @@
+nombre,nombre_norm,aliases,nivel,ambito,distrito,tipo,geom_tipo,lat,lng,confianza,grupo_ambiguo,requiere_precision,apto_cotizacion_auto,fuente,nota
+Las Rondas (LOCAL),lasrondaslocal,el local|Las Rondas,0,urbano,Ayacucho (cercado),negocio,punto,-13.1558342,-74.2276344,alta,,false,true,google_places,Jr. Manco Capac 112 - punto cero verificado; 
+Jr. Manco Capac (via),jrmancocapacbia,Manco Capac,4,urbano,Ayacucho (cercado),calle,via,-13.1559904,-74.2260687,alta,,true,false,google_places,Calle del local; 
+Jiron Libertad,jironlibertad,Libertad|Jr. Libertad,4,urbano,Ayacucho (cercado),calle,via,-13.1580799,-74.2282944,alta,,true,false,google_places,
+Av. Mariscal Caceres,abmariscalcaceres,Mariscal Caceres|la Caceres,4,urbano,Ayacucho (cercado),calle,via,-13.1573328,-74.225729,alta,,true,false,google_places,Eje comercial principal; 
+Emadi,emadi,Emadi,2,urbano,Ayacucho (cercado),barrio,punto,-13.154445,-74.2298959,alta,,false,true,google_places,
+Clinica Nazareno,clinicanasareno,Clinica Nazareno,3,urbano,Ayacucho (cercado),hito,punto,-13.1552417,-74.2232293,alta,,false,true,google_places,
+Plaza de Armas / Plaza Mayor,plasadearmasplasamayor,Plaza de Armas|Plaza Mayor|la plaza|el centro,3,urbano,Ayacucho (cercado),hito,punto,-13.1603789,-74.2257816,alta,,false,true,google_places,
+UNSCH - Local Central,unschlocalcentral,UNSCH centro|local central,3,urbano,Ayacucho (cercado),hito,punto,-13.1612479,-74.2257722,alta,,false,true,google_places,"Portal Independencia, en la Plaza; "
+Hospital Regional de Ayacucho,hospitalregionaldeayacucho,Hospital Regional|el hospital,3,urbano,Ayacucho (cercado),hito,punto,-13.1512849,-74.2233711,alta,,false,true,google_places,
+Parque Magdalena,parkemagdalena,parque Magdalena,3,urbano,Ayacucho (cercado),hito,punto,-13.1578291,-74.221077,alta,,false,true,google_places,
+Mercado Nery Garcia Zarate,mercadonerygarciasarate,Mdo. Nery|Nery Garcia|mercado Nery,3,urbano,Ayacucho (cercado),hito,punto,-13.1495493,-74.2300456,alta,,false,true,google_places,'Mdo. Nery' en la tabla del motorizado; 
+Mercado Magdalena,mercadomagdalena,Mdo. Magdalena|mercado Magdalena,3,urbano,Ayacucho (cercado),hito,punto,-13.1577875,-74.2204844,alta,,false,true,google_places,
+Jr. 28 de Julio,jr28dejulio,28 de Julio|la 28,4,urbano,Ayacucho (cercado),calle,via,-13.1644253,-74.2272986,alta,,true,false,google_places,Via principal al centro; 
+Parque Los Licenciados,parkeloslicenciados,parque Licenciados,3,urbano,Ayacucho (cercado),hito,punto,-13.1465894,-74.2285077,alta,licenciados,false,false,google_places,
+Urb. Puca Cruz,urbpucacrus,Puca Cruz|Pucacruz,2,urbano,Ayacucho / Carmen Alto,barrio,punto,-13.1668823,-74.2305883,alta,,false,true,google_places,
+Pampa del Arco Etapa 2,pampadelarcoetapa2,Pampa del Arco|el Arco,2,urbano,Jesus Nazareno,barrio,punto,-13.1511614,-74.216832,alta,,false,true,google_places,
+UNSCH - Ciudad Universitaria,unschciudadunibersitaria,UNSCH|la universidad|ciudad universitaria|San Cristobal,3,urbano,Ayacucho (cercado),hito,punto,-13.1474767,-74.2193999,alta,,false,true,google_places,Campus grande; 
+Av. Ramon Castilla,abramoncastiya,Ramon Castilla,4,urbano,Jesus Nazareno,calle,via,-13.1644044,-74.2182876,alta,,true,false,google_places,
+Zoologico La Totorilla,soologicolatotoriya,Zoologico|la Totorilla|el zoologico,3,urbano,Jesus Nazareno,hito,punto,-13.1578295,-74.2146075,alta,,false,true,google_places,
+Centro de Salud Los Licenciados,centrodesaludloslicenciados,Posta Licenciados|posta de Licenciados,3,urbano,Ayacucho (cercado),hito,punto,-13.1431342,-74.2311103,alta,licenciados,false,false,google_places,'Posta Licenciados' en la tabla; 
+Penal Yanamilla (Jr. Jose Galvez),penalyanamiyajrjosegalbes,Yanamilla|el penal,3,urbano,San Juan Bautista,hito,punto,-13.1693153,-74.2302925,baja,penal,false,false,google_places,OJO: conflicto con 'Penal de Ayacucho'; 
+Mercado Jesus Nazareno,mercadojesusnasareno,Mdo. Jesus Nazareno|Nazarenas,3,urbano,Jesus Nazareno,hito,punto,-13.1513538,-74.2142992,alta,,false,true,google_places,
+Plaza Santa Ana,plasasantaana,Santa Ana,3,urbano,Carmen Alto,hito,punto,-13.169742,-74.2305531,alta,,false,true,google_places,
+Urb. Pilacucho,urbpilacucho,Pilacucho,2,urbano,Carmen Alto,barrio,punto,-13.1674132,-74.236274,alta,,false,true,google_places,
+Universidad Continental - Jr. Buena Vista 234,unibersidadcontinentaljrbuenabista234,Continental|Universidad Continental|la Conti,3,urbano,San Juan Bautista,hito,punto,-13.1647219,-74.2156566,media,continental,false,false,google_places,OJO: la otra sede; 
+Calvario (via),calbariobia,Calvario,4,urbano,Carmen Alto,calle,via,-13.1687359,-74.2194204,media,,true,false,google_places,"Es una via, no el barrio completo; "
+Av. Javier Perez de Cuellar,abjabierperesdecueyar,Perez de Cuellar,4,urbano,Ayacucho (cercado),calle,via,-13.1392864,-74.2290738,alta,,true,false,google_places,Eje norte; 
+Mirador Acuchimay,miradoracuchimay,Acuchimay|el mirador,3,urbano,Carmen Alto,hito,punto,-13.1715756,-74.2217844,alta,,false,true,google_places,
+Universidad Continental - Perez de Cuellar 725,unibersidadcontinentalperesdecueyar725,Continental|Universidad Continental|la Conti,3,urbano,Ayacucho (norte),hito,punto,-13.138498,-74.2293288,media,continental,false,false,google_places,OJO: una de dos sedes; 
+Conchopata (zona arqueologica),conchopatasonaarkeologica,Conchopata,2,urbano,A. A. Caceres Dorregaray,hito,punto,-13.1562553,-74.2075878,alta,,false,true,google_places,
+Cementerio General,cementeriogeneral,Cementerio|el cementerio,3,urbano,San Juan Bautista,hito,punto,-13.1675263,-74.2115582,alta,,false,true,google_places,
+Terminal Terrestre Totora,terminalterrestretotora,terminal Totora,3,urbano,Ayacucho (norte),hito,punto,-13.1420649,-74.2132158,alta,,false,true,google_places,Carr. Huanta-Ayacucho; 
+Aeropuerto Alfredo Mendivil Duarte,aeropuertoalfredomendibilduarte,Aeropuerto|el aeropuerto,3,urbano,A. A. Caceres Dorregaray,hito,punto,-13.1535906,-74.2062333,alta,,false,true,google_places,Av. Amancaes 961; 
+Plaza Vea / plazaVea Hiper,plasabeaplasabeahiper,Plaza Vea|plazavea,3,urbano,San Juan Bautista,hito,punto,-13.1693668,-74.2110757,alta,,false,true,google_places,Av. Cusco 385; 
+Terminal Los Libertadores (Emadi),terminalloslibertadoresemadi,Libertadores|terminal Libertadores,3,urbano,Ayacucho (cercado),hito,punto,-13.1341789,-74.2300845,alta,,false,true,google_places,Terminal interprovincial; 
+Via a Mollepata,biaamoyepata,Mollepata,4,urbano,Ayacucho (norte),calle,via,-13.1332527,-74.2319579,media,,true,false,google_places,"Es una via, no un punto; "
+Av. Los Libertadores,abloslibertadores,Los Libertadores,4,urbano,San Juan Bautista,calle,via,-13.1802106,-74.2213018,alta,,true,false,google_places,
+Av. Arenales,abarenales,Arenales,4,urbano,San Juan Bautista,calle,via,-13.1701761,-74.2046258,alta,,true,false,google_places,
+Penal de Ayacucho,penaldeayacucho,el penal,3,urbano,A. A. Caceres Dorregaray,hito,punto,-13.1481153,-74.1979459,baja,penal,false,false,google_places,OJO: conflicto con 'Penal Yanamilla'; 
+Quicapata (via),kicapatabia,Quicapata,4,urbano,Carmen Alto,calle,via,-13.1865926,-74.2249607,media,,true,false,google_places,
+Parque Miraflores,parkemiraflores,parque Miraflores,3,urbano,San Juan Bautista,hito,punto,-13.178392,-74.204345,alta,,false,true,google_places,
+Hospital II EsSalud Huamanga,hospitaliiessaludwamanga,EsSalud|Essalud,3,urbano,San Juan Bautista,hito,punto,-13.1752959,-74.2011016,alta,,false,true,google_places,Jr. Pacifico; 
+Terminal Terrestre Wari,terminalterrestrewari,Terminal Wari|terminal Wari,3,urbano,Ayacucho (norte),hito,punto,-13.1172804,-74.2274643,media,,false,true,google_places,Muy al norte - verificar cual usa el motorizado; 
+Ampliacion Vista Alegre,ampliacionbistaalegre,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Campanayocc Allpaorccuna,campanayokaypaorkuna,,2,rural,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Heroes de Arica,heroesdearica,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+La Florida,laflorida,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+La Paz,lapas,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Los Licenciados (Carmen Alto),loslicenciadoscarmenalto,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Nuevo Amanecer,nueboamanecer,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Pokras Sector I,pokrassectori,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Pokras Sector II,pokrassectorii,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Pokras Sector III,pokrassectoriii,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Rudaccasa,rudakasa,,2,rural,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+San Jose de Tambo Puquio,sanjosedetambopukio,,2,rural,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Santa Cruz de Acuchimay,santacrusdeacuchimay,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Senor de los Milagros,senordelosmilagros,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Vista Alegre,bistaalegre,,2,urbano,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Yanama,yanama,,2,rural,Carmen Alto,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Acuchimay,acuchimay,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Capillapata,capiyapata,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Leon Pampa,leonpampa,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Libertad de las Americas,libertaddelasamericas,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Los Olivos,losolibos,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Miraflores,miraflores,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Pucara,pucara,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+San Francisco de Orccohuasi,sanfranciscodeorkowasi,,2,rural,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+San Melchor,sanmelchor,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Santa Rosa,santarosa,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Santa Rosa Huatatas,santarosawatatas,,2,rural,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Wari Sur,warisur,,2,urbano,San Juan Bautista,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Pongora,pongora,,2,rural,Jesus Nazareno,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Rumichaca Alta,rumichacaalta,,2,rural,Jesus Nazareno,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+San Miguel de Ayacucho,sanmiweldeayacucho,,2,rural,Jesus Nazareno,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Santo Domingo,santodomingo,,2,rural,Jesus Nazareno,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Totora,totora,,2,urbano,Jesus Nazareno,barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Ccorihuillca Chico,koriwiycachico,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Chinquiray,chinkiray,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Huascahura,wascawra,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Huatatas,watatas,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Huayaupuquio,wayaupukio,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Los Libertadores Huayllapata,loslibertadoreswayyapata,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Mollepata,moyepata,,2,urbano,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 
+Rancha,rancha,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+San Jose de Chimpapuquio,sanjosedechimpapukio,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Santiago,santiago,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Uraypampa,uraypampa,,2,rural,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,"nombre oficial confirmado; falta geocodificar en OSM; comunidad rural, probablemente fuera de cobertura"
+Yanamilla,yanamiya,,2,urbano,Ayacucho (cercado),barrio,punto,,,sin_verificar,,false,false,registro_oficial_ruv,nombre oficial confirmado; falta geocodificar en OSM; 

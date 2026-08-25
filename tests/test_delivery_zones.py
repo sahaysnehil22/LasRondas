@@ -300,3 +300,49 @@ async def test_outside_huamanga_delivery_rejected(test_setup):
         await order_service.start_checkout(customer_id=customer_id, request=req_outside)
     assert exc_info.value.code == "delivery_outside_coverage"
 
+
+
+@pytest.mark.asyncio
+async def test_quechua_phoneme_normalization(test_setup):
+
+    zone_service = test_setup["zone_service"]
+
+    # Test Quechua phoneme matching: Pucacruz / Quicapata
+    res1 = await zone_service.resolve_location("Urb. Pucacruz")
+    assert res1.matched is True
+    assert "Puca Cruz" in res1.zone.name
+
+    res2 = await zone_service.resolve_location("Av. Quicapata s/n")
+    assert res2.matched is True
+    assert "Quicapata" in res2.zone.name
+
+
+@pytest.mark.asyncio
+async def test_operational_service_is_busy_mode_enabled():
+    from app.core.config import Settings
+    from app.repositories.operational import (
+        InMemoryEscalationRepository,
+        InMemoryOperationalStatusRepository,
+    )
+    from app.services.operational import OperationalService
+
+    status_repo = InMemoryOperationalStatusRepository()
+    esc_repo = InMemoryEscalationRepository()
+    menu_repo = InMemoryMenuRepository()
+    menu_service = MenuService(menu_repo)
+    settings = Settings()
+
+    op_service = OperationalService(
+        status_repository=status_repo,
+        escalation_repository=esc_repo,
+        menu_service=menu_service,
+        settings=settings,
+    )
+
+    assert await op_service.is_busy_mode_enabled() is False
+    await op_service.enable_busy_mode()
+    assert await op_service.is_busy_mode_enabled() is True
+    await op_service.disable_busy_mode()
+    assert await op_service.is_busy_mode_enabled() is False
+
+

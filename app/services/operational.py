@@ -91,6 +91,11 @@ class OperationalService:
         raw = await self._status_repo.get_status()
         return self._format_status(raw)
 
+    async def is_busy_mode_enabled(self) -> bool:
+        status = await self.get_operational_status()
+        return status.busy_mode
+
+
     # --- Staff Escalation ---
     async def create_escalation(
         self,
