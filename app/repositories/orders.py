@@ -247,18 +247,23 @@ class SupabaseOrderRepository(OrderRepository):
         return await asyncio.to_thread(query)
 
     async def get_by_id_prefix(self, *, prefix: str) -> OrderResult | None:
-        p = prefix.lower().strip()
+        p = prefix.lower().strip().replace("#", "")
         def query() -> OrderResult | None:
             res = (
                 self._client.table("orders")
                 .select("*")
-                .ilike("id", f"{p}%")
-                .limit(1)
+                .order("created_at", desc=True)
+                .limit(50)
                 .execute()
             )
-            raw = res.data[0] if res is not None and hasattr(res, "data") and res.data else None
-            return self._hydrate(raw) if raw else None
+            data = res.data if res is not None and hasattr(res, "data") and res.data else []
+            for row in data:
+                row_id_clean = str(row.get("id", "")).lower().replace("-", "")
+                if row_id_clean.startswith(p) or str(row.get("id", "")).lower().startswith(p):
+                    return self._hydrate(row)
+            return None
         return await asyncio.to_thread(query)
+
 
 
 
