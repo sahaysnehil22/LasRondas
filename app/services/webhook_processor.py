@@ -81,17 +81,40 @@ class WebhookProcessor:
                                     total_str = f"{updated.total:.2f}"
                                     fee_str = f"{fee:.2f}"
                                     display_id = f"#{str(order.id)[:8].upper()}"
-                                    cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
+
+                                    # Resolve exact customer WhatsApp recipient ID
+                                    customer = await self._customers.get_customer(order.customer_id) if self._customers else None
+                                    cust_target = (customer.whatsapp_id if customer and customer.whatsapp_id else None) or order.customer_phone or str(order.customer_id)
+
+                                    # Format payment instructions based on selected payment method
+                                    payment_method_str = str(getattr(order, "payment_method", "") or "").lower()
+                                    if "bank" in payment_method_str or "transfer" in payment_method_str:
+                                        bank_info = self._settings.bank_transfer_details if (self._settings and getattr(self._settings, "bank_transfer_details", None)) else "Interbank / BCP / Banco de la Nación"
+                                        payment_instructions = (
+                                            f"🏛️ *Datos para Transferencia Bancaria:*\n"
+                                            f"{bank_info}\n\n"
+                                            f"Por favor envía por aquí una foto o captura de pantalla de tu comprobante de pago 📸"
+                                        )
+                                    elif "cash" in payment_method_str or "efectivo" in payment_method_str:
+                                        payment_instructions = (
+                                            f"💵 *Pago en Efectivo contra entrega.*\n"
+                                            f"¡Tu pedido ya está confirmado y en preparación! 🛵✨"
+                                        )
+                                    else:  # Yape default
+                                        payment_instructions = (
+                                            f"📲 *Datos de Pago Yape:*\n"
+                                            f"• Número: *912057138*\n"
+                                            f"• Titular: *Las Rondas Restaurant*\n\n"
+                                            f"Por favor envía por aquí una foto o captura de pantalla de tu comprobante de pago 📸"
+                                        )
+
                                     if self._sender:
                                         msg = (
                                             f"🛵 *TARIFA DE ENVÍO CONFIRMADA PARA SU PEDIDO {display_id}*\n\n"
                                             f"• Subtotal: S/ {updated.subtotal:.2f}\n"
                                             f"• Tarifa de envío: S/ {fee_str}\n"
                                             f"• *Total a pagar: S/ {total_str}*\n\n"
-                                            f"📲 *Datos de Pago Yape:*\n"
-                                            f"• Número: *912057138*\n"
-                                            f"• Titular: *Las Rondas Restaurant*\n\n"
-                                            f"Por favor envía por aquí una foto o captura de pantalla de tu comprobante de pago 📸"
+                                            f"{payment_instructions}"
                                         )
                                         await self._sender.send_text(to=cust_target, body=msg)
                                         await self._sender.send_text(
