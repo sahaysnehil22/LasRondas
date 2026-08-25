@@ -11,6 +11,7 @@ class OrderRepository(Protocol):
     async def get_by_idempotency(self, *, customer_id: UUID, idempotency_key: str) -> OrderResult | None: ...
     async def get(self, *, order_id: UUID, customer_id: UUID) -> OrderResult | None: ...
     async def get_by_id(self, *, order_id: UUID) -> OrderResult | None: ...
+    async def get_by_id_prefix(self, *, prefix: str) -> OrderResult | None: ...
     async def latest(self, *, customer_id: UUID) -> OrderResult | None: ...
     async def create(self, order: OrderResult) -> OrderResult: ...
     async def update_status(self, *, order_id: UUID, status: OrderStatus) -> OrderResult: ...
@@ -40,6 +41,13 @@ class InMemoryOrderRepository(OrderRepository):
         async with self._lock:
             order = self.orders.get(order_id)
             return order.model_copy(deep=True) if order else None
+
+    async def get_by_id_prefix(self, *, prefix: str) -> OrderResult | None:
+        p = prefix.lower().strip()
+        async with self._lock:
+            return next((order.model_copy(deep=True) for order in self.orders.values()
+                         if str(order.id).lower().replace("-", "").startswith(p) or str(order.id).lower().startswith(p)), None)
+
 
 
     async def latest(self, *, customer_id: UUID) -> OrderResult | None:
@@ -237,6 +245,21 @@ class SupabaseOrderRepository(OrderRepository):
             raw = res.data if res is not None and hasattr(res, "data") else None
             return self._hydrate(raw) if raw else None
         return await asyncio.to_thread(query)
+
+    async def get_by_id_prefix(self, *, prefix: str) -> OrderResult | None:
+        p = prefix.lower().strip()
+        def query() -> OrderResult | None:
+            res = (
+                self._client.table("orders")
+                .select("*")
+                .ilike("id", f"{p}%")
+                .limit(1)
+                .execute()
+            )
+            raw = res.data[0] if res is not None and hasattr(res, "data") and res.data else None
+            return self._hydrate(raw) if raw else None
+        return await asyncio.to_thread(query)
+
 
 
 

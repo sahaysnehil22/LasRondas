@@ -82,7 +82,9 @@ class OrderService:
                 elif order.delivery_fee is not None and order.delivery_fee > 0:
                     fee_prompt = f"🚚 *Costo de Envío:* S/ {order.delivery_fee} (Calculado por sistema)"
                 else:
-                    fee_prompt = "💬 *Para asignar costo de envío al cliente, responde:* `TARIFA 1 9.00` (reemplaza '1' por el N° de pedido y '9.00' por la tarifa)."
+                    short_id = str(order.id)[:8].lower()
+                    fee_prompt = f"💬 *Para asignar costo de envío al cliente, responde:* `TARIFA {short_id} 9.00`"
+
 
                 text = (
                     f"🔔 *¡NUEVO PEDIDO RECIBIDO!* 🍽️\n\n"
@@ -274,6 +276,26 @@ class OrderService:
 
     async def get_order_by_number(self, order_number: int) -> OrderResult | None:
         return await self._orders.get_by_number(order_number=order_number)
+
+    async def get_order_by_ref(self, ref: str) -> OrderResult | None:
+        ref_clean = ref.strip().lower().replace("#", "")
+        if not ref_clean:
+            return None
+        if ref_clean.isdigit():
+            num_match = await self._orders.get_by_number(order_number=int(ref_clean))
+            if num_match:
+                return num_match
+        if hasattr(self._orders, "get_by_id_prefix"):
+            prefix_match = await self._orders.get_by_id_prefix(prefix=ref_clean)
+            if prefix_match:
+                return prefix_match
+        try:
+            val = UUID(ref_clean)
+            return await self._orders.get_by_id(order_id=val)
+        except (ValueError, TypeError):
+            pass
+        return None
+
 
 
     async def _options(self, item_id: UUID, option_ids: list[UUID]) -> list[SelectedOptionSnapshot]:

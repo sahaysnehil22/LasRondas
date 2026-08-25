@@ -67,23 +67,24 @@ class WebhookProcessor:
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
 
-                        # Handle TARIFA <ORDER_NUMBER> <FEE> command from staff
+                        # Handle TARIFA <ORDER_REF> <FEE> command from staff
                         if "TARIFA" in cmd and self._order_service:
                             import re
                             from decimal import Decimal
-                            match = re.search(r"TARIFA\s+#?(\d+)\s+([\d\.]+)", cmd)
+                            match = re.search(r"TARIFA\s+#?([a-fA-F0-9]{4,36}|\d+)\s+([\d\.]+)", cmd, re.IGNORECASE)
                             if match:
-                                order_num = int(match.group(1))
+                                order_ref_input = match.group(1)
                                 fee = Decimal(match.group(2))
-                                order = await self._order_service.get_order_by_number(order_num)
+                                order = await self._order_service.get_order_by_ref(order_ref_input)
                                 if order:
                                     updated = await self._order_service.update_delivery_fee(order_id=order.id, delivery_fee=fee)
                                     total_str = f"{updated.total:.2f}"
                                     fee_str = f"{fee:.2f}"
+                                    display_id = f"#{str(order.id)[:8].upper()}"
                                     cust_target = order.customer_phone if (order.customer_phone and len(order.customer_phone) >= 9) else str(order.customer_id)
                                     if self._sender:
                                         msg = (
-                                            f"🛵 *TARIFA DE ENVÍO CONFIRMADA PARA SU PEDIDO #{order_num}*\n\n"
+                                            f"🛵 *TARIFA DE ENVÍO CONFIRMADA PARA SU PEDIDO {display_id}*\n\n"
                                             f"• Subtotal: S/ {updated.subtotal:.2f}\n"
                                             f"• Tarifa de envío: S/ {fee_str}\n"
                                             f"• *Total a pagar: S/ {total_str}*\n\n"
@@ -95,23 +96,23 @@ class WebhookProcessor:
                                         await self._sender.send_text(to=cust_target, body=msg)
                                         await self._sender.send_text(
                                             to=incoming.whatsapp_id,
-                                            body=f"✅ *TARIFA ASIGNADA*: Se asignó S/ {fee_str} al Pedido #{order_num} (Total: S/ {total_str}). Las instrucciones de pago se enviaron al cliente."
+                                            body=f"✅ *TARIFA ASIGNADA*: Se asignó S/ {fee_str} al Pedido {display_id} (Total: S/ {total_str}). Las instrucciones de pago se enviaron al cliente."
                                         )
                                 else:
                                     if self._sender:
                                         await self._sender.send_text(
                                             to=incoming.whatsapp_id,
-                                            body=f"⚠️ *PEDIDO NO ENCONTRADO*: No se encontró el Pedido #{order_num} en el sistema. Verifica el número."
+                                            body=f"⚠️ *PEDIDO NO ENCONTRADO*: No se encontró el Pedido {order_ref_input} en el sistema. Verifica el código de pedido."
                                         )
                                 await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                                 return True
 
                         if "APRUEBO" in cmd or "APROBAR" in cmd:
                             import re
-                            match = re.search(r"(?:APRUEBO|APROBAR)\s+#?(\d+)", cmd)
+                            match = re.search(r"(?:APRUEBO|APROBAR)\s+#?([a-fA-F0-9]{4,36}|\d+)", cmd, re.IGNORECASE)
                             order = None
                             if match and self._order_service:
-                                order = await self._order_service.get_order_by_number(int(match.group(1)))
+                                order = await self._order_service.get_order_by_ref(match.group(1))
                             elif self._payment_service and self._order_service:
                                 pending_payments = await self._payment_service._payments.list_pending_reviews()
                                 if pending_payments:
@@ -122,34 +123,33 @@ class WebhookProcessor:
                                 await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.APPROVED)
                                 await self._order_service.update_status(order_id=order.id, status=OrderStatus.CONFIRMED)
 
-                                num = getattr(order, "order_number", None)
-                                ord_num_str = f"#{num}" if num else ""
+                                display_id = f"#{str(order.id)[:8].upper()}"
                                 if self._sender:
                                     cust = await self._customers.get_customer(order.customer_id)
                                     cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
                                     cust_msg = (
-                                        f"🎉 *¡TU PAGO HA SIDO VERIFICADO Y APROBADO!* {ord_num_str} 🍽️✨\n\n"
+                                        f"🎉 *¡TU PAGO HA SIDO VERIFICADO Y APROBADO!* Pedido {display_id} 🍽️✨\n\n"
                                         "Tu pedido ya se encuentra oficialmente confirmado y en preparación en nuestra cocina. ¡Muchas gracias por tu compra!"
                                     )
                                     await self._sender.send_text(to=cust_whatsapp_id, body=cust_msg)
                                     await self._sender.send_text(
                                         to=incoming.whatsapp_id,
-                                        body=f"✅ *COMPROBANTE APROBADO PARA PEDIDO {ord_num_str}*. Se notificó al cliente y el pedido se envió a cocina."
+                                        body=f"✅ *COMPROBANTE APROBADO PARA PEDIDO {display_id}*. Se notificó al cliente y el pedido se envió a cocina."
                                     )
                             elif self._sender:
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
-                                    body="ℹ️ *ESPECIFICA EL PEDIDO*: Para aprobar un pago envía: *APRUEBO <N°>* (Ej: APRUEBO 1)"
+                                    body="ℹ️ *ESPECIFICA EL PEDIDO*: Para aprobar un pago envía: *APRUEBO <Código_Pedido>* (Ej: APRUEBO ea26cd90)"
                                 )
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
 
                         if "RECHAZO" in cmd or "RECHAZAR" in cmd:
                             import re
-                            match = re.search(r"(?:RECHAZO|RECHAZAR)\s+#?(\d+)", cmd)
+                            match = re.search(r"(?:RECHAZO|RECHAZAR)\s+#?([a-fA-F0-9]{4,36}|\d+)", cmd, re.IGNORECASE)
                             order = None
                             if match and self._order_service:
-                                order = await self._order_service.get_order_by_number(int(match.group(1)))
+                                order = await self._order_service.get_order_by_ref(match.group(1))
                             elif self._payment_service and self._order_service:
                                 pending_payments = await self._payment_service._payments.list_pending_reviews()
                                 if pending_payments:
@@ -159,25 +159,24 @@ class WebhookProcessor:
                             if order:
                                 if self._order_service:
                                     await self._order_service.update_payment_status(order_id=order.id, payment_status=PaymentStatus.REJECTED)
-                                num = getattr(order, "order_number", None)
-                                ord_num_str = f"#{num}" if num else ""
+                                display_id = f"#{str(order.id)[:8].upper()}"
                                 if self._sender:
                                     cust = await self._customers.get_customer(order.customer_id)
                                     cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
                                     cust_msg = (
-                                        f"⚠️ *NO PUDIMOS VERIFICAR TU COMPROBANTE DE PAGO* {ord_num_str}\n\n"
+                                        f"⚠️ *NO PUDIMOS VERIFICAR TU COMPROBANTE DE PAGO* Pedido {display_id}\n\n"
                                         "Por favor reenvía una foto o captura clara de tu comprobante de Yape por aquí para poder procesar tu pedido. 📲"
                                     )
                                     await self._sender.send_text(to=cust_whatsapp_id, body=cust_msg)
                                     await self._sender.send_text(
                                         to=incoming.whatsapp_id,
-                                        body=f"❌ *COMPROBANTE RECHAZADO PARA PEDIDO {ord_num_str}*. Se notificó al cliente para reenviar el comprobante."
+                                        body=f"❌ *COMPROBANTE RECHAZADO PARA PEDIDO {display_id}*. Se notificó al cliente para reenviar el comprobante."
                                     )
 
                             elif self._sender:
                                 await self._sender.send_text(
                                     to=incoming.whatsapp_id,
-                                    body="ℹ️ *ESPECIFICA EL PEDIDO*: Para rechazar un comprobante envía: *RECHAZO <N°>* (Ej: RECHAZO 1)"
+                                    body="ℹ️ *ESPECIFICA EL PEDIDO*: Para rechazar un comprobante envía: *RECHAZO <Código_Pedido>* (Ej: RECHAZO ea26cd90)"
                                 )
 
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
@@ -188,9 +187,9 @@ class WebhookProcessor:
                             menu_msg = (
                                 "ℹ️ *Panel de Control Personal Las Rondas*\n\n"
                                 "Comandos disponibles:\n"
-                                "• *TARIFA <N°> <monto>* (Ej: TARIFA 1 9.00)\n"
-                                "• *APRUEBO <N°>* (Ej: APRUEBO 1)\n"
-                                "• *RECHAZO <N°>* (Ej: RECHAZO 1)\n"
+                                "• *TARIFA <Código_Pedido> <monto>* (Ej: TARIFA ea26cd90 9.00)\n"
+                                "• *APRUEBO <Código_Pedido>* (Ej: APRUEBO ea26cd90)\n"
+                                "• *RECHAZO <Código_Pedido>* (Ej: RECHAZO ea26cd90)\n"
                                 "• *MODO OCUPADO* / *MODO NORMAL*"
                             )
                             await self._sender.send_text(to=incoming.whatsapp_id, body=menu_msg)
