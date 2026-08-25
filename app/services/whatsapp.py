@@ -63,7 +63,8 @@ class MetaWhatsAppClient:
         return SendResult(message_id=messages[0]["id"])
 
     async def send_text(self, *, to: str, body: str) -> SendResult:
-        return await self._send({"messaging_product": "whatsapp", "to": to, "type": "text", "text": {"body": body}})
+        safe_body = body[:4000] if len(body) > 4000 else body
+        return await self._send({"messaging_product": "whatsapp", "to": to, "type": "text", "text": {"body": safe_body}})
 
     async def send_media(
         self, *, to: str, media_type: str, media_id: str | None = None, link: str | None = None,
