@@ -217,10 +217,6 @@ class OrderService:
                     delivery_fee = match.zone.fee
                     if not request.delivery_address:
                         request.delivery_address = match.zone.name
-                elif match.ambiguous:
-                    raise OrderError("delivery_zone_ambiguous", match.message)
-                elif match.matched and match.zone and match.zone.fee is None:
-                    raise OrderError("delivery_fee_unresolved", match.message)
 
             if delivery_fee is None:
                 if cart_meta.get("delivery_fee"):
@@ -229,7 +225,7 @@ class OrderService:
                     except Exception:  # noqa: BLE001, S110
                         pass
                 if delivery_fee is None:
-                    delivery_fee = self._delivery_fee if self._delivery_fee is not None else Decimal("0.00")
+                    delivery_fee = Decimal("0.00")
 
 
 

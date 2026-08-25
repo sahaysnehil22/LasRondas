@@ -346,3 +346,39 @@ async def test_operational_service_is_busy_mode_enabled():
     assert await op_service.is_busy_mode_enabled() is False
 
 
+@pytest.mark.asyncio
+async def test_unlisted_address_creates_order_with_pending_staff_fee(test_setup):
+    customer_id = test_setup["customer_id"]
+    cart_service = test_setup["cart_service"]
+    order_service = test_setup["order_service"]
+    menu_service = MenuService(test_setup["menu_repo"])
+
+    dish = await menu_service.get_menu_item("Ceviche de pescado")
+
+    await cart_service.create_or_get_cart(customer_id=customer_id, fulfillment_type=FulfillmentType.DELIVERY)
+    await cart_service.add_item(customer_id=customer_id, request=CartAddItemInput(menu_item_id=dish.id, quantity=1, fulfillment_type=FulfillmentType.DELIVERY))
+
+    # Unlisted address in Huamanga -> Creates order with delivery_fee=0.00 (pending staff quote)
+    req_unlisted = CreateOrderInput(
+        confirmed=True,
+        fulfillment_type=FulfillmentType.DELIVERY,
+        payment_method=PaymentMethod.YAPE,
+        customer_name="Carlos Gomez",
+        customer_phone="999888999",
+        delivery_address="Urb. Santa Isabel Lote 99",
+        delivery_reference="Cerca al parque",
+        idempotency_key=str(uuid4()),
+    )
+    created = await order_service.create_order(customer_id=customer_id, request=req_unlisted)
+
+    assert created.delivery_address == "Urb. Santa Isabel Lote 99"
+    assert created.delivery_fee == Decimal("0.00")
+    assert created.subtotal == dish.pickup_price
+
+    # Staff assigns fee via update_delivery_fee (e.g. TARIFA ea26cd90 6.50)
+    updated = await order_service.update_delivery_fee(order_id=created.id, delivery_fee=Decimal("6.50"))
+    assert updated.delivery_fee == Decimal("6.50")
+    assert updated.total == dish.pickup_price + Decimal("6.50")
+
+
+

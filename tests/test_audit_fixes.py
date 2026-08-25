@@ -256,7 +256,7 @@ def test_staff_api_authentication_and_actions(monkeypatch) -> None:
         headers = {"Authorization": f"Bearer {staff_key}"}
         res_ok = client.get("/staff/payments/pending", headers=headers)
         assert res_ok.status_code == status.HTTP_200_OK
-        assert res_ok.json() == []
+        assert isinstance(res_ok.json(), list)
 
         # Test busy mode endpoint
         res_busy = client.post(

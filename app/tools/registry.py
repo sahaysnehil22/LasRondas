@@ -162,7 +162,7 @@ class ToolRegistry:
 
 def create_phase4_tool_registry(operations: MenuToolOperations, delivery: DeliveryToolOperations | None = None) -> ToolRegistry:
     registry = ToolRegistry()
-    registry.register("get_business_status", "Get backend-calculated business status.", EmptyInput, lambda _: _value(operations.get_business_status()))
+    registry.register("get_business_status", "Get backend-calculated operating status and schedule for Cevichería and Carnes & Parrillas in Peru local time.", EmptyInput, lambda _: _value(operations.get_business_status()))
     registry.register("get_available_rubros", "Get rubros currently open.", EmptyInput, lambda _: _value(operations.get_available_rubros()))
     registry.register("get_menu_categories", "List menu categories.", RubroInput, lambda value: operations.get_menu_categories(value.rubro))
     registry.register("search_menu", "Search the configured digital menu.", SearchMenuInput, lambda value: operations.search_menu(value.query, value.rubro))
@@ -170,7 +170,7 @@ def create_phase4_tool_registry(operations: MenuToolOperations, delivery: Delive
 
 
     registry.register("get_menu_item", "Get one menu item by exact name or ID.", MenuItemInput, lambda value: operations.get_menu_item(value.identifier, value.rubro))
-    registry.register("get_item_options", "Get valid options for a selected menu item.", ItemIdInput, lambda value: operations.get_item_options(value.item_id))
+    registry.register("get_item_options", "Get valid customization options, side dishes, and extras for a selected menu item before adding to cart.", ItemIdInput, lambda value: operations.get_item_options(value.item_id))
     registry.register("check_item_availability", "Check if a menu item is orderable.", ItemIdInput, lambda value: operations.check_item_availability(value.item_id))
     if delivery is not None:
         registry.register("resolve_delivery_zone", "Identify Huamanga delivery zone and fee for a customer address or landmark.", ResolveDeliveryZoneInput, delivery.resolve_delivery_zone)
@@ -222,7 +222,7 @@ def create_phase6_tool_registry(
     reservations: ReservationToolOperations,
 ) -> ToolRegistry:
     registry = create_phase5c_tool_registry(operations, cart, orders, payments)
-    registry.register("create_reservation_request", "Submit a new table reservation request for staff review.", CreateReservationInput, reservations.create_reservation_request)
+    registry.register("create_reservation_request", "Submit a table reservation request (collecting customer name, phone, date, time, party size/seats, occasion, and special requests) for staff availability verification.", CreateReservationInput, reservations.create_reservation_request)
     registry.register("get_reservation_status", "Get authoritative status for a table reservation.", ReservationStatusInput, reservations.get_reservation_status)
     registry.register("request_reservation_change", "Request a change (date, time, party size) for a reservation.", ReservationChangeInput, reservations.request_reservation_change)
     registry.register("cancel_reservation_request", "Cancel an active reservation request.", ReservationCancelInput, reservations.cancel_reservation_request)

@@ -181,6 +181,37 @@ class WebhookProcessor:
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
 
+                        if any(kw in cmd for kw in ("ENTREGADO", "ENTREGAR", "DESPACHADO", "DESPACHAR", "RECOGIDO")):
+                            import re
+                            match = re.search(r"(?:ENTREGADO|ENTREGAR|DESPACHADO|DESPACHAR|RECOGIDO)\s+#?([a-fA-F0-9]{4,36}|\d+)", cmd, re.IGNORECASE)
+                            order = None
+                            if match and self._order_service:
+                                order = await self._order_service.get_order_by_ref(match.group(1))
+
+                            if order and self._order_service:
+                                await self._order_service.update_status(order_id=order.id, status=OrderStatus.DELIVERED)
+                                display_id = f"#{str(order.id)[:8].upper()}"
+                                if self._sender:
+                                    cust = await self._customers.get_customer(order.customer_id)
+                                    cust_whatsapp_id = cust.whatsapp_id if (cust and cust.whatsapp_id) else (order.customer_phone or str(order.customer_id))
+                                    review_msg = (
+                                        f"🎉 *¡TU PEDIDO {display_id} HA SIDO ENTREGADO!* 🍽️✨\n\n"
+                                        "Esperamos que disfrutes al máximo tu comida en Las Rondas. 😊\n\n"
+                                        "🌟 *¿Qué tal estuvo tu experiencia?*\n"
+                                        "Nos encantaría conocer tu opinión o sugerencias para seguir brindándote el mejor servicio. ¡Por favor déjanos tu comentario o valoración por aquí! 💛"
+                                    )
+                                    await self._sender.send_text(to=cust_whatsapp_id, body=review_msg)
+                                    await self._sender.send_text(
+                                        to=incoming.whatsapp_id,
+                                        body=f"✅ *PEDIDO {display_id} MARCADO COMO ENTREGADO*. Se notificó al cliente y se solicitó su opinión."
+                                    )
+                            elif self._sender:
+                                await self._sender.send_text(
+                                    to=incoming.whatsapp_id,
+                                    body="ℹ️ *ESPECIFICA EL PEDIDO*: Para marcar un pedido entregado envía: *ENTREGADO <Código_Pedido>* (Ej: ENTREGADO ea26cd90)"
+                                )
+                            await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
+                            return True
 
                         # Default staff panel guide for any other staff message (NEVER customer greetings)
                         if self._sender:
@@ -190,6 +221,7 @@ class WebhookProcessor:
                                 "• *TARIFA <Código_Pedido> <monto>* (Ej: TARIFA ea26cd90 9.00)\n"
                                 "• *APRUEBO <Código_Pedido>* (Ej: APRUEBO ea26cd90)\n"
                                 "• *RECHAZO <Código_Pedido>* (Ej: RECHAZO ea26cd90)\n"
+                                "• *ENTREGADO <Código_Pedido>* (Ej: ENTREGADO ea26cd90)\n"
                                 "• *MODO OCUPADO* / *MODO NORMAL*"
                             )
                             await self._sender.send_text(to=incoming.whatsapp_id, body=menu_msg)

@@ -175,6 +175,22 @@ class FeedbackService:
             })
             saved = await self._repo.update(updated)
 
+            # Forward feedback rating to staff WhatsApp
+            if self._sender and self._settings and self._settings.staff_whatsapp_recipient:
+                order_ref = str(active.order_id)[:8].upper()
+                stars = "⭐" * rating
+                staff_text = (
+                    f"📢 *¡NUEVA CALIFICACIÓN DE CLIENTE!* {stars}\n\n"
+                    f"📌 *Pedido:* #{order_ref}\n"
+                    f"📞 *Cliente:* {active.customer_phone or 'Cliente'}\n"
+                    f"⭐ *Calificación:* {rating}/5"
+                )
+                try:
+                    await self._sender.send_text(to=self._settings.staff_whatsapp_recipient, body=staff_text)
+                    logger.info("feedback_rating_staff_notification_sent", feedback_id=str(active.id))
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("feedback_rating_staff_notification_failed", feedback_id=str(active.id), error=str(exc))
+
             if rating in {1, 2}:
                 reply = (
                     "Lamentamos mucho que tu experiencia no haya sido la mejor. 🙁\n"
@@ -197,6 +213,23 @@ class FeedbackService:
                 "updated_at": datetime.now(UTC),
             })
             saved = await self._repo.update(updated)
+
+            # Forward feedback comment to staff WhatsApp
+            if self._sender and self._settings and self._settings.staff_whatsapp_recipient:
+                order_ref = str(last_feedback.order_id)[:8].upper()
+                staff_text = (
+                    f"📝 *¡NUEVO COMENTARIO DE CLIENTE!* 💬\n\n"
+                    f"📌 *Pedido:* #{order_ref}\n"
+                    f"📞 *Cliente:* {last_feedback.customer_phone or 'Cliente'}\n"
+                    f"⭐ *Calificación:* {last_feedback.rating or 'N/A'}/5\n"
+                    f"💬 *Comentario:* \"{raw_text}\""
+                )
+                try:
+                    await self._sender.send_text(to=self._settings.staff_whatsapp_recipient, body=staff_text)
+                    logger.info("feedback_comment_staff_notification_sent", feedback_id=str(last_feedback.id))
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("feedback_comment_staff_notification_failed", feedback_id=str(last_feedback.id), error=str(exc))
+
             reply = "Hemos guardado tus comentarios adicionales. ¡Muchas gracias por tu opinión!"
             return FeedbackHandlingResult(handled=True, reply_text=reply, feedback=saved)
 
