@@ -191,6 +191,13 @@ async def lifespan(app: FastAPI):
         )
 
     if provider is not None:
+        delivery_operations = DeliveryToolOperations(
+            delivery_zone_service,
+            cart_service=cart_service,
+            settings=settings,
+            sender=sender,
+            sessions=repository,
+        )
         conversation = ConversationOrchestrator(
             provider=provider,
             tools=create_phase4_tool_registry(menu_operations, delivery_operations),
