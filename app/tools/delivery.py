@@ -1,6 +1,9 @@
 from typing import Any
 
 from pydantic import BaseModel, Field
+import structlog
+
+logger = structlog.get_logger()
 
 
 class ResolveDeliveryZoneInput(BaseModel):
@@ -34,7 +37,8 @@ class DeliveryToolOperations:
                     await self._cart_service._cart_repository.update_cart_metadata(cart.id, meta)
 
                     # For unlisted Huamanga locations, alert staff on WhatsApp to quote delivery fee
-                    if not res.matched and self._settings and self._sender and self._settings.effective_staff_whatsapp_recipient:
+                    recipient = self._settings.effective_staff_whatsapp_recipient if self._settings else None
+                    if not res.matched and recipient and self._sender:
                         cust_phone = "Cliente"
                         if self._sessions:
                             cust = await self._sessions.get_customer(self._customer_id)
@@ -52,9 +56,10 @@ class DeliveryToolOperations:
                             f"*(remplaza 8.00 por el monto de envío deseado)*"
                         )
                         try:
-                            await self._sender.send_text(to=self._settings.effective_staff_whatsapp_recipient, body=staff_alert)
-                        except Exception:  # noqa: BLE001, S110
-                            pass
+                            sent = await self._sender.send_text(to=recipient, body=staff_alert)
+                            logger.info("unlisted_address_staff_alert_sent", recipient=recipient, message_id=getattr(sent, "message_id", None))
+                        except Exception:
+                            logger.exception("unlisted_address_staff_alert_failed", recipient=recipient)
 
                         return type(res)(
                             matched=False,
