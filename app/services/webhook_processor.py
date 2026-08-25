@@ -113,7 +113,7 @@ class WebhookProcessor:
                             order = None
                             if match and self._order_service:
                                 order = await self._order_service.get_order_by_ref(match.group(1))
-                            elif self._payment_service and self._order_service:
+                            if not order and self._payment_service and self._order_service:
                                 pending_payments = await self._payment_service._payments.list_pending_reviews()
                                 if pending_payments:
                                     latest_payment = pending_payments[0]
@@ -150,7 +150,7 @@ class WebhookProcessor:
                             order = None
                             if match and self._order_service:
                                 order = await self._order_service.get_order_by_ref(match.group(1))
-                            elif self._payment_service and self._order_service:
+                            if not order and self._payment_service and self._order_service:
                                 pending_payments = await self._payment_service._payments.list_pending_reviews()
                                 if pending_payments:
                                     latest_payment = pending_payments[0]
@@ -178,9 +178,9 @@ class WebhookProcessor:
                                     to=incoming.whatsapp_id,
                                     body="ℹ️ *ESPECIFICA EL PEDIDO*: Para rechazar un comprobante envía: *RECHAZO <Código_Pedido>* (Ej: RECHAZO ea26cd90)"
                                 )
-
                             await self._events.mark_event_processed(provider=event.provider, event_id=event.event_id)
                             return True
+
 
                         # Default staff panel guide for any other staff message (NEVER customer greetings)
                         if self._sender:
