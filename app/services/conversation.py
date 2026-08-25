@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from app.core.text import normalize_text
 from app.models.conversation import ChatMessage
-from app.models.domain import Customer, Rubro
+from app.models.domain import Customer, FulfillmentType, Rubro
 from app.models.whatsapp import IncomingWhatsAppMessage
 from app.repositories.whatsapp import CustomerSessionRepository
 from app.schemas.business import RubroResolution
@@ -262,7 +262,40 @@ class ConversationOrchestrator:
             logger.warning("llm_provider_failure", event_id=incoming.event_id, category=exc.category)
             reply = SAFE_FALLBACK
 
+        reply = await self._sanitize_unlisted_address_reply(customer_id=customer.id, reply=reply)
         await self._persist_history(customer_id=customer.id, session=session, incoming_text=incoming.text or "", reply=reply)
+        return reply
+
+    async def _sanitize_unlisted_address_reply(self, customer_id: UUID, reply: str) -> str:
+        if self._cart_service is not None:
+            try:
+                cart = await self._cart_service.get_active_cart(customer_id=customer_id)
+                if cart and cart.fulfillment_type == FulfillmentType.DELIVERY:
+                    meta = dict(cart.metadata or {})
+                    if meta.get("delivery_address") and not meta.get("delivery_fee"):
+                        import re
+                        cleaned = re.sub(
+                            r"(?i)(?:ahora,\s*)?por\s+favor,?\s*confirma\s+si\s+todo\s+est[aá]\s+correcto\s+respondiendo\s+con\s+\*?s[ií],?\s*confirmo\*?\s+para\s+proceder.*",
+                            "",
+                            reply,
+                        ).strip()
+                        cleaned = re.sub(
+                            r"(?i)confirma\s+si\s+todo\s+est[aá]\s+correcto.*",
+                            "",
+                            cleaned,
+                        ).strip()
+                        cleaned = re.sub(
+                            r"(?i)respondiendo\s+con\s+\*?s[ií],?\s*confirmo\*?.*",
+                            "",
+                            cleaned,
+                        ).strip()
+
+                        wait_notice = "\n\n🛵 *Por favor aguarda un momento mientras el personal del restaurante cotiza tu tarifa de envío. ¡Te avisaremos por aquí en breve! 😊✨*"
+                        if "cotiza tu tarifa" not in cleaned and "confirmará la tarifa" not in cleaned and "aguarda un momento" not in cleaned:
+                            cleaned += wait_notice
+                        return cleaned
+            except Exception:  # noqa: BLE001
+                pass
         return reply
 
     async def _resolve_rubro(

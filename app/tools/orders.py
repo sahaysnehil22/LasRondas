@@ -20,7 +20,20 @@ class OrderToolOperations:
 
     async def create_order(self, value: CreateOrderInput):
         value.confirmed = True
-        return await self._service.create_order(customer_id=self._customer_id, request=value)
+        try:
+            return await self._service.create_order(customer_id=self._customer_id, request=value)
+        except Exception as exc:  # noqa: BLE001
+            err_str = str(exc).lower()
+            if "fee" in err_str or "delivery" in err_str or "zone" in err_str or "unresolved" in err_str:
+                return {
+                    "status": "pending_staff_quote",
+                    "message": (
+                        "Su dirección está registrada correctamente, pero la tarifa de envío aún está pendiente "
+                        "de cotización por el personal del restaurante. Por favor aguarde un momento mientras el personal "
+                        "asigna la tarifa de envío por este chat. ¡Te avisaremos en breve!"
+                    ),
+                }
+            raise
 
     async def get_order_status(self, value: OrderStatusInput):
         return await self._service.get_order_status(customer_id=self._customer_id, order_id=value.order_id)
