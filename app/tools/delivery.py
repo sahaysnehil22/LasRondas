@@ -46,14 +46,16 @@ class DeliveryToolOperations:
                                 cust_phone = cust.whatsapp_id or str(cust.id)
                         clean_phone = "".join(c for c in cust_phone if c.isdigit())
                         items_str = ", ".join(f"{item.quantity}x {item.item_name}" for item in cart.items) if cart.items else "Platos en carrito"
+                        cust_display = (cust.display_name or cust_phone) if (self._sessions and cust) else cust_phone
                         staff_alert = (
-                            f"📢 *¡SOLICITUD DE COTIZACIÓN DE ENVÍO!* 🛵\n\n"
-                            f"📞 *Cliente:* {cust_phone}\n"
+                            f"🔔 *¡NUEVO PEDIDO RECIBIDO!* 🍽️\n\n"
+                            f"👤 *Cliente:* {cust_display}\n"
+                            f"📞 *Teléfono:* {cust_phone}\n"
                             f"📍 *Dirección:* {value.address_text}\n"
-                            f"🍽️ *Pedido:* {items_str}\n\n"
-                            f"Para asignar la tarifa de envío a este cliente, responde:\n"
-                            f"`TARIFA {clean_phone or '1'} 8.00`\n"
-                            f"*(remplaza 8.00 por el monto de envío deseado)*"
+                            f"🛵 *Tipo:* DELIVERY\n"
+                            f"🍲 *Platos:* {items_str}\n"
+                            f"💰 *Subtotal:* S/ {cart.subtotal:.2f}\n\n"
+                            f"💬 *Para asignar costo de envío al cliente, responde:* `TARIFA {clean_phone or '1'} 9.00`"
                         )
                         try:
                             sent = await self._sender.send_text(to=recipient, body=staff_alert)
