@@ -27,9 +27,9 @@ class CheckoutRequest(BaseModel):
     def parse_fulfillment_type(cls, value: Any) -> Any:
         if isinstance(value, str):
             val_lower = value.strip().lower()
-            if val_lower in {"delivery", "domicilio", "envio", "enviro"}:
+            if any(term in val_lower for term in ("delivery", "domicilio", "envio", "enviro")):
                 return FulfillmentType.DELIVERY
-            if val_lower in {"pickup", "recojo", "local", "tienda"}:
+            if any(term in val_lower for term in ("pickup", "recojo", "local", "tienda")):
                 return FulfillmentType.PICKUP
         return value
 
