@@ -54,7 +54,7 @@ async def test_promotions_service_returns_empty_by_default():
     promo_service = PromotionService()
     promos = await promo_service.list_active_promotions(Rubro.CEVICHERIA)
     assert promos == []
-    assert "promociones del restaurante cambian con frecuencia" in SYSTEM_INSTRUCTIONS
+    assert "reservas y promociones se coordinan directamente con el personal" in SYSTEM_INSTRUCTIONS
 
 
 @pytest.mark.asyncio
