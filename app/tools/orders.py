@@ -24,6 +24,11 @@ class OrderToolOperations:
             return await self._service.create_order(customer_id=self._customer_id, request=value)
         except Exception as exc:  # noqa: BLE001
             err_str = str(exc).lower()
+            if "empty" in err_str:
+                return {
+                    "status": "empty_cart",
+                    "message": "El carrito está vacío. Por favor elige y agrega platos del menú antes de confirmar tu pedido.",
+                }
             if "fee" in err_str or "delivery" in err_str or "zone" in err_str or "unresolved" in err_str:
                 return {
                     "status": "pending_staff_quote",
