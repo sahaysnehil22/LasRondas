@@ -333,7 +333,7 @@ class ConversationOrchestrator:
         if self._operational_service:
             try:
                 if await self._operational_service.is_busy_mode_enabled():
-                    busy_notice = "\n\n🔴 *AVISO DE MODO OCUPADO*: El restaurante se encuentra actualmente con alta demanda de pedidos. Informa amablemente al cliente en tu respuesta que su pedido puede sufrir una ligera demora adicional en la preparación y entrega."
+                    busy_notice = "\n\n🔴 *AVISO DE MODO OCUPADO OBLIGATORIO*: El restaurante y la cocina se encuentran actualmente con alta demanda de pedidos y totalmente saturados, por lo que TEMPORALMENTE NO ESTAMOS TOMANDO NUEVOS PEDIDOS. Si el cliente intenta consultar el menú, agregar platos o realizar un pedido, explícale amablemente y con gran calidez que en este momento la cocina está al límite de su capacidad y no estamos tomando pedidos por ahora, y sugiérele intentarlo más adelante. NUNCA agregues platos al carrito ni crees pedidos mientras este modo esté activo."
             except Exception:  # noqa: BLE001
                 logger.debug("busy_mode_check_failed")
 
