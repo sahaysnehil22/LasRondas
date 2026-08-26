@@ -68,6 +68,11 @@ class OrderService:
         created = await self._orders.create(order)
         if created.id == order.id:
             await self._cart_repository.checkout_cart(cart_id=order.cart_id)
+            if hasattr(self._carts, "_sessions") and getattr(self._carts, "_sessions", None):
+                try:
+                    await self._carts._sessions.update_session(customer_id=customer_id, changes={"active_cart_id": None})
+                except Exception:  # noqa: BLE001
+                    pass
         await self._trigger_reporting(created)
         await self._notify_staff_order(created)
         return created
