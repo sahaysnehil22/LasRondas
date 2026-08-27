@@ -47,6 +47,14 @@ def seed(client: Client, source: dict) -> None:
         group_data = {key: group[key] for key in ("rubro", "name", "required")}
         result = client.table("option_groups").upsert(group_data, on_conflict="rubro,name").execute()
         group_id = result.data[0]["id"]
+        valid_option_names = {name for name, _ in group["options"]}
+
+        # Clean out obsolete options for this group in Supabase
+        existing_options = client.table("options").select("id, name").eq("option_group_id", group_id).execute().data
+        for opt in existing_options:
+            if opt["name"] not in valid_option_names:
+                client.table("options").delete().eq("id", opt["id"]).execute()
+
         option_rows = [
             {"option_group_id": group_id, "name": name, "price_delta": price, "display_order": index}
             for index, (name, price) in enumerate(group["options"])
