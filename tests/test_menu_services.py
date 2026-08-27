@@ -61,7 +61,7 @@ async def test_unavailable_and_inactive_items_exist_but_are_not_orderable(
 async def test_valid_options_are_item_scoped_and_invalid_options_are_rejected(service: MenuService) -> None:
     ceviche = await service.get_menu_item("Ceviche de pescado")
     ceviche_groups = await service.get_item_options(ceviche.id)
-    assert {group.name for group in ceviche_groups} == {"Sal del ceviche", "Cebolla", "Ají", "Adicionales"}
+    assert {group.name for group in ceviche_groups} == {"Sal del ceviche", "Cebolla", "Ají", "Nivel de limón", "Adicionales"}
     choclo = next(option for group in ceviche_groups for option in group.options if option.name == "Choclo")
     assert await service.validate_item_options(ceviche.id, [choclo.id]) == [choclo.id]
     meat = await service.get_menu_item("Picaña ciudad de lago — Argentino, 400 gr")
