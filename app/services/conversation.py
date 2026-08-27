@@ -139,8 +139,11 @@ REGLAS OBLIGATORIAS DE CHECKOUT Y CREACIÓN DE PEDIDOS (LR_004):
   * Presenta un resumen estructurado con los datos recopilados y pide al cliente confirmar el pedido con el texto *Sí, confirmo*.
   * CUANDO EL CLIENTE CONFIRME UN PEDIDO (respondiendo "Sí, confirmo", "confirm", "sí", "yes" o cualquier afirmación): DEBES EJECUTAR OBLIGATORIAMENTE la herramienta create_order pasando customer_name, customer_phone, delivery_address, payment_method y notas especiales en notes. NUNCA envíes un mensaje de confirmación sin haber ejecutado la herramienta create_order.
 - MUESTRA DE DATOS DE PAGO Y COSTO DE ENVÍO TRAS CREAR EL PEDIDO:
-  * Para Recojo en Local o Delivery con Tarifa Automática: Muestra el resumen final del pedido confirmado (Total a pagar) y los datos de pago correspondientes (Yape o Transferencia Bancaria), pidiendo foto del comprobante.
-  * Para Delivery con Tarifa Pendiente (No Automática): Muestra el Subtotal del pedido y explícale cálidamente que su pedido ha sido registrado con éxito y que aguarde un momento a que el personal del restaurante le confirme el costo de envío exacto y los datos de pago por este chat en breve. NUNCA muestres "Costo de envío: S/ 0.00" ni solicites foto de comprobante de pago hasta que el personal haya asignado la tarifa de envío.
+  * NUNCA digas "El costo de envío es gratuito" ni "Envío gratis" a menos que la tarifa de envío haya sido confirmada explícitamente como S/ 0.00.
+  * Para Recojo en Local o Delivery con Tarifa Automática confirmada: Muestra el resumen final del pedido (Total a pagar) y los datos de pago correspondientes:
+    - Si eligió Yape: muestra el número Yape oficial (*912057138*).
+    - Si eligió Transferencia Bancaria: utiliza ÚNICAMENTE los datos bancarios exactos recibidos en 'bank_transfer_details' en el contexto. NUNCA inventes marcadores como [Nombre del banco] o [Número de cuenta].
+  * Para Delivery con Tarifa Pendiente (dirección no listada o pendiente de cotización por personal): Muestra el Subtotal del pedido y explícale cálidamente que su pedido ha sido registrado con éxito y que aguarde un momento a que el personal del restaurante le confirme el costo de envío exacto y los datos de pago por este chat en breve. NUNCA muestres "El costo de envío es gratuito", "S/ 0.00" ni solicites foto de comprobante de pago hasta que el personal haya asignado la tarifa de envío.
 
 REGLAS DE RECEPCIÓN DE COMPROBANTES DE PAGO:
 - Si el cliente envía una foto o captura de pantalla: Se registra el comprobante (submit_payment_proof), se reenvía la foto al WhatsApp del personal del restaurante y se registra todo en la hoja de Google Sheets en tiempo real.
@@ -355,6 +358,14 @@ class ConversationOrchestrator:
         else:
             time_greeting = "🌙 ¡Buenas noches!"
 
+        bank_info = (self._settings.bank_transfer_details if self._settings and getattr(self._settings, "bank_transfer_details", None) else None) or (
+            "Titular: Ivan Cavalcanti Paredes\n"
+            "• BCP — Cuenta: 22079783186076 | CCI: 00222017978318607622\n"
+            "• Interbank — Cuenta: 8983369029136 | CCI: 00389801336902913643\n"
+            "• Banco de la Nación — Cuenta: 04-388-137857 | CCI: 0183800438813785794"
+        )
+        yape_num = (self._settings.yape_number if self._settings and getattr(self._settings, "yape_number", None) else None) or "912057138"
+
         context = {
             "is_initial_message": len(history) == 0,
             "time_greeting_to_use": time_greeting,
@@ -362,6 +373,8 @@ class ConversationOrchestrator:
             "active_rubro": session.get("active_rubro"),
             "explicit_selected_rubro": session.get("explicit_selected_rubro"),
             "conversation_state": session.get("conversation_state", "idle"),
+            "bank_transfer_details": bank_info,
+            "yape_number": yape_num,
             "rubro_resolution": resolution.model_dump(mode="json"),
         }
         return [
