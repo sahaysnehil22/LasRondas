@@ -223,17 +223,11 @@ class OrderService:
                     if not request.delivery_address:
                         request.delivery_address = match.zone.name
 
-            if delivery_fee is None:
-                if cart_meta.get("delivery_fee"):
-                    try:
-                        delivery_fee = Decimal(str(cart_meta.get("delivery_fee")))
-                    except Exception:  # noqa: BLE001, S110
-                        pass
-                if delivery_fee is None:
-                    delivery_fee = Decimal("0.00")
-
-
-
+            if delivery_fee is None and cart_meta.get("delivery_fee"):
+                try:
+                    delivery_fee = Decimal(str(cart_meta.get("delivery_fee")))
+                except Exception:  # noqa: BLE001, S110
+                    pass
         else:
             delivery_fee = Decimal("0.00")
 
@@ -243,13 +237,14 @@ class OrderService:
         payment_status = PaymentStatus.NOT_REQUIRED if payment_method is PaymentMethod.CASH else PaymentStatus.PENDING_PAYMENT
         cust_name = request.customer_name if (request.customer_name and request.customer_name.strip()) else "Cliente WhatsApp"
         cust_phone = request.customer_phone if (request.customer_phone and request.customer_phone.strip()) else "whatsapp"
+        calc_fee = delivery_fee or Decimal("0.00")
         return OrderResult(id=uuid4(), customer_id=customer_id, cart_id=cart.id, rubro=cart.rubro,
                            fulfillment_type=request.fulfillment_type, status=OrderStatus.CONFIRMED,
                            payment_method=payment_method, payment_status=payment_status,
                            customer_name=cust_name, customer_phone=cust_phone,
                            delivery_address=request.delivery_address, delivery_reference=request.delivery_reference,
                            notes=request.notes, items=items, subtotal=subtotal, delivery_fee=delivery_fee,
-                           total=(subtotal + delivery_fee).quantize(PENNY, rounding=ROUND_HALF_UP),
+                           total=(subtotal + calc_fee).quantize(PENNY, rounding=ROUND_HALF_UP),
                            idempotency_key=request.idempotency_key, confirmed_at=now,
                            modification_deadline=deadline, cancellation_deadline=deadline)
 
