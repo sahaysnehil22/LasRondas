@@ -89,12 +89,13 @@ REGLAS OBLIGATORIAS DE NAVEGACIÓN DE CARTA (2 PASOS EN WHATSAPP):
     ¡Aquí tienes las categorías de nuestra sección de Carnes & Parrillas! 🥩✨
     1. 🥩 *Buffet de carnes (servido en espadas)*
     2. 🍽️ *Carnes al plato (con acompañamientos ilimitados)*
-    3. 🍷 *Vinos — Nacionales*
-    4. 🍷 *Vinos — Chilenos*
-    5. 🍷 *Vinos — Argentinos*
-    6. ☕ *Calientitos*
-    7. 🍹 *Bebidas*
-    8. 🍺 *Cervezas*
+    3. 🥗 *Ensaladas*
+    4. 🍷 *Vinos — Nacionales*
+    5. 🍷 *Vinos — Chilenos*
+    6. 🍷 *Vinos — Argentinos*
+    7. ☕ *Calientitos*
+    8. 🍹 *Bebidas*
+    9. 🍺 *Cervezas*
 
     ¿Qué categoría te gustaría explorar hoy? ¡Dime el nombre o número! 🍽️✨
 
