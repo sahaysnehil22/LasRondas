@@ -21,7 +21,17 @@ class OrderToolOperations:
     async def create_order(self, value: CreateOrderInput):
         value.confirmed = True
         try:
-            return await self._service.create_order(customer_id=self._customer_id, request=value)
+            res = await self._service.create_order(customer_id=self._customer_id, request=value)
+            if hasattr(res, "fulfillment_type") and res.fulfillment_type == FulfillmentType.DELIVERY and res.delivery_fee == Decimal("0.00"):
+                data = res.model_dump(mode="json")
+                data["delivery_fee_status"] = "pending_staff_quote"
+                data["delivery_fee_note"] = (
+                    "ATENCIÓN: La tarifa de envío para esta dirección está PENDIENTE de cotización por el personal del restaurante. "
+                    "NUNCA muestres 'Tarifa de delivery: S/ 0.00' al cliente. "
+                    "Explícale al cliente que su pedido ha sido registrado con éxito y que el personal le notificará el costo de envío exacto y datos de pago por este chat en breve."
+                )
+                return data
+            return res
         except Exception as exc:  # noqa: BLE001
             err_str = str(exc).lower()
             if "empty" in err_str:
