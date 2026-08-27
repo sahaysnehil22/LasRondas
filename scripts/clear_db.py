@@ -38,6 +38,11 @@ async def clear_database() -> None:
         ]
 
         print("Clearing operational database tables in Supabase...")
+        try:
+            client.table("sessions").update({"active_cart_id": None}).neq("id", "00000000-0000-0000-0000-000000000000").execute()
+        except Exception:
+            pass
+
         for table in tables_to_clear:
             try:
                 # Delete all rows where id is not null / neq 0000...
