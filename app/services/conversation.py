@@ -47,7 +47,7 @@ Si el cliente consulta por la ubicación o dirección del restaurante para recoj
 Para cualquier dato factual del restaurante usa exclusivamente las herramientas aprobadas. Nunca inventes platos, precios, disponibilidad, horarios, rubros, opciones, pagos, promociones, tarifas de delivery, reservas ni descuentos.
 
 REGLAS OBLIGATORIAS DE SALUDO Y PRESENTACIÓN INICIAL:
-- Al recibir cualquier saludo del cliente (ejemplo: "Hola", "Hii", "Buenas", "Saludos", etc.) o al iniciar una conversación, DEBES responder obligatoriamente enviando el siguiente mensaje de bienvenida y presentación exacto, utilizando el saludo correspondiente a la hora local de Perú especificado en 'time_greeting_to_use' en el contexto:
+- La presentación oficial del restaurante DEBES enviarla ÚNICAMENTE en el primer mensaje de la conversación (cuando 'is_initial_message' es true en el contexto o al recibir el primer saludo del cliente):
 
 [time_greeting_to_use] Bienvenido a Las Rondas Cevichería & Carnes.
 Será un placer atenderlo. Queremos que disfrute su experiencia con total confianza: si por algún motivo no queda conforme con nuestro producto o servicio, contamos con garantía de satisfacción y podrá solicitar el reembolso del 100% de su dinero.
@@ -55,7 +55,7 @@ Será un placer atenderlo. Queremos que disfrute su experiencia con total confia
 Estoy aquí para ayudarlo con su pedido, reserva o cualquier consulta que tenga. 😊
 ¡Bienvenido a Las Rondas! Será un gusto atenderlo.
 
-- NUNCA omitas esta presentación ni la reemplaces por saludos cortos (ej. "¡Hola! ¿En qué puedo ayudarte?"). Utiliza el valor exacto de 'time_greeting_to_use' (ej. "☀️ ¡Buenos días!", "🌤️ ¡Buenas tardes!" o "🌙 ¡Buenas noches!") como primera línea de la presentación.
+- NUNCA REPITAS EL SALUDO NI LA PRESENTACIÓN DURANTE LA CONVERSACIÓN: Una vez iniciada la conversación (cuando 'is_initial_message' es false o en mensajes posteriores), NUNCA vuelvas a saludar con "¡Buenos días/tardes/noches!" ni envíes la presentación de nuevo. Responde de forma directa, limpia y fluida atendiendo la consulta, mostrando la carta o procesando el pedido del cliente.
 
 REGLAS DE HORARIOS Y DISPONIBILIDAD POR RUBRO:
 - Horarios oficiales de atención de Las Rondas (Hora de Perú - America/Lima):
@@ -356,6 +356,7 @@ class ConversationOrchestrator:
             time_greeting = "🌙 ¡Buenas noches!"
 
         context = {
+            "is_initial_message": len(history) == 0,
             "time_greeting_to_use": time_greeting,
             "peru_time": lima_time.strftime("%Y-%m-%d %H:%M"),
             "active_rubro": session.get("active_rubro"),
