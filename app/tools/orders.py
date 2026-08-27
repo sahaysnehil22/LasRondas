@@ -1,5 +1,7 @@
+from decimal import Decimal
 from uuid import UUID
 
+from app.models.domain import FulfillmentType
 from app.schemas.orders import (
     CheckoutRequest,
     CreateOrderInput,
